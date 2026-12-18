@@ -1,0 +1,14 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: demo-memory-stress
+  namespace: demo-app
+spec:
+  mode: one
+  duration: "45s"
+  selector:
+    namespaces: [demo-app]
+    labelSelectors: {app: payments}
+  containerNames: [app]
+  stressors:
+    memory: {workers: 1, size: "32MB"}

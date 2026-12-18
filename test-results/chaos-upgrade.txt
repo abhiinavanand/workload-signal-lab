@@ -1,0 +1,11 @@
+Release "chaos-mesh" has been upgraded. Happy Helming!
+NAME: chaos-mesh
+LAST DEPLOYED: Fri Dec 18 16:35:04 2026
+NAMESPACE: chaos-mesh
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+TEST SUITE: None
+NOTES:
+1. Make sure chaos-mesh components are running
+   kubectl get pods --namespace chaos-mesh -l app.kubernetes.io/instance=chaos-mesh

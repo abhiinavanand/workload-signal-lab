@@ -1,0 +1,18 @@
+=== cpu-stress ===
+stresschaos.chaos-mesh.org/demo-cpu-stress
+exit=0
+=== memory-stress ===
+stresschaos.chaos-mesh.org/demo-memory-stress
+exit=0
+=== pod-failure ===
+podchaos.chaos-mesh.org/demo-pod-failure
+exit=0
+=== network-latency ===
+networkchaos.chaos-mesh.org/demo-network-latency
+exit=0
+=== packet-loss ===
+networkchaos.chaos-mesh.org/demo-packet-loss
+exit=0
+=== http-error ===
+httpchaos.chaos-mesh.org/demo-http-error
+exit=0

@@ -1,0 +1,773 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:10:47Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "16600",
+                "uid": "5eb73729-d989-4abb-ad39-be6bf52ab7e5"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:10:47Z",
+            "message": "Finalizer has been inited",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/type": "finalizer-inited"
+                },
+                "creationTimestamp": "2026-12-18T12:10:47Z",
+                "name": "demo-cpu-stress.18f257e618f2158d",
+                "namespace": "demo-app",
+                "resourceVersion": "16601",
+                "uid": "a5f64181-5860-49bf-9679-9af3c3ad74f0"
+            },
+            "reason": "FinalizerInited",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "initFinalizers"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:10:47Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "16600",
+                "uid": "5eb73729-d989-4abb-ad39-be6bf52ab7e5"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:10:47Z",
+            "message": "Successfully update finalizer of resource",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/field": "finalizer",
+                    "chaos-mesh.org/type": "updated"
+                },
+                "creationTimestamp": "2026-12-18T12:10:47Z",
+                "name": "demo-cpu-stress.18f257e61aeb1580",
+                "namespace": "demo-app",
+                "resourceVersion": "16603",
+                "uid": "740d68e5-a5c8-4faf-b4f3-0d52fefc7847"
+            },
+            "reason": "Updated",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "initFinalizers"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:10:47Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "16602",
+                "uid": "5eb73729-d989-4abb-ad39-be6bf52ab7e5"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:10:47Z",
+            "message": "Experiment has started",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/type": "started"
+                },
+                "creationTimestamp": "2026-12-18T12:10:47Z",
+                "name": "demo-cpu-stress.18f257e61afc38b5",
+                "namespace": "demo-app",
+                "resourceVersion": "16604",
+                "uid": "f1e2adce-da96-494a-9b60-22df9c196ed3"
+            },
+            "reason": "Started",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "desiredphase"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:10:47Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "16602",
+                "uid": "5eb73729-d989-4abb-ad39-be6bf52ab7e5"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:10:47Z",
+            "message": "Successfully update desiredPhase of resource",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/field": "desiredPhase",
+                    "chaos-mesh.org/type": "updated"
+                },
+                "creationTimestamp": "2026-12-18T12:10:47Z",
+                "name": "demo-cpu-stress.18f257e61ba9b5a1",
+                "namespace": "demo-app",
+                "resourceVersion": "16606",
+                "uid": "8b6b8896-297f-4fe8-8e2f-c99a22657465"
+            },
+            "reason": "Updated",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "desiredphase"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:12:54Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "16607",
+                "uid": "5eb73729-d989-4abb-ad39-be6bf52ab7e5"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:12:54Z",
+            "message": "Failed to select targets: no pod is selected",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/activity": "select targets",
+                    "chaos-mesh.org/err": "no pod is selected",
+                    "chaos-mesh.org/type": "failed"
+                },
+                "creationTimestamp": "2026-12-18T12:12:54Z",
+                "name": "demo-cpu-stress.18f25803bfd35a5d",
+                "namespace": "demo-app",
+                "resourceVersion": "16852",
+                "uid": "b77ef22a-80f8-4a93-9902-b040cd37d96a"
+            },
+            "reason": "Failed",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "records"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:12:54Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "16672",
+                "uid": "5eb73729-d989-4abb-ad39-be6bf52ab7e5"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:12:54Z",
+            "message": "Experiment has been deleted",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/type": "deleted"
+                },
+                "creationTimestamp": "2026-12-18T12:12:54Z",
+                "name": "demo-cpu-stress.18f25803bfee0c30",
+                "namespace": "demo-app",
+                "resourceVersion": "16851",
+                "uid": "0c12434c-5315-4e27-9333-22977a0513fa"
+            },
+            "reason": "Deleted",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "desiredphase"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:12:54Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "16672",
+                "uid": "5eb73729-d989-4abb-ad39-be6bf52ab7e5"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:12:54Z",
+            "message": "Successfully update desiredPhase of resource",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/field": "desiredPhase",
+                    "chaos-mesh.org/type": "updated"
+                },
+                "creationTimestamp": "2026-12-18T12:12:54Z",
+                "name": "demo-cpu-stress.18f25803c444f68e",
+                "namespace": "demo-app",
+                "resourceVersion": "16854",
+                "uid": "08876ccd-81c5-4194-a0a7-0191aff67d10"
+            },
+            "reason": "Updated",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "desiredphase"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:12:54Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "16853",
+                "uid": "5eb73729-d989-4abb-ad39-be6bf52ab7e5"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:12:54Z",
+            "message": "Failed to select targets: no pod is selected",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/activity": "select targets",
+                    "chaos-mesh.org/err": "no pod is selected",
+                    "chaos-mesh.org/type": "failed"
+                },
+                "creationTimestamp": "2026-12-18T12:12:54Z",
+                "name": "demo-cpu-stress.18f25803c45326b7",
+                "namespace": "demo-app",
+                "resourceVersion": "16855",
+                "uid": "2f4f2df8-29aa-4acb-9eb7-08ff439c7ea5"
+            },
+            "reason": "Failed",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "records"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:12:54Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "16853",
+                "uid": "5eb73729-d989-4abb-ad39-be6bf52ab7e5"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:12:54Z",
+            "message": "Finalizer has been removed",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/type": "finalizer-removed"
+                },
+                "creationTimestamp": "2026-12-18T12:12:54Z",
+                "name": "demo-cpu-stress.18f25803c454ed25",
+                "namespace": "demo-app",
+                "resourceVersion": "16856",
+                "uid": "077918b1-de54-438e-ae95-be59e194a422"
+            },
+            "reason": "FinalizerInited",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "cleanFinalizers"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:12:54Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "16853",
+                "uid": "5eb73729-d989-4abb-ad39-be6bf52ab7e5"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:12:54Z",
+            "message": "Successfully update finalizer of resource",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/field": "finalizer",
+                    "chaos-mesh.org/type": "updated"
+                },
+                "creationTimestamp": "2026-12-18T12:12:54Z",
+                "name": "demo-cpu-stress.18f25803c58650d5",
+                "namespace": "demo-app",
+                "resourceVersion": "16858",
+                "uid": "0e1ecc60-0df8-4ea5-a239-34f2ce469dea"
+            },
+            "reason": "Updated",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "cleanFinalizers"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:14:39Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "17058",
+                "uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:14:39Z",
+            "message": "Finalizer has been inited",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/type": "finalizer-inited"
+                },
+                "creationTimestamp": "2026-12-18T12:14:39Z",
+                "name": "demo-cpu-stress.18f2581c429361d5",
+                "namespace": "demo-app",
+                "resourceVersion": "17059",
+                "uid": "48f71b0e-72fa-42ad-826a-70f5b904e321"
+            },
+            "reason": "FinalizerInited",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "initFinalizers"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:14:39Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "17058",
+                "uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:14:39Z",
+            "message": "Successfully update finalizer of resource",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/field": "finalizer",
+                    "chaos-mesh.org/type": "updated"
+                },
+                "creationTimestamp": "2026-12-18T12:14:39Z",
+                "name": "demo-cpu-stress.18f2581c435645ec",
+                "namespace": "demo-app",
+                "resourceVersion": "17062",
+                "uid": "39908c93-a748-4f01-8aa6-fc53e1cca924"
+            },
+            "reason": "Updated",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "initFinalizers"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:14:39Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "17060",
+                "uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:14:39Z",
+            "message": "Experiment has started",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/type": "started"
+                },
+                "creationTimestamp": "2026-12-18T12:14:39Z",
+                "name": "demo-cpu-stress.18f2581c435c03f9",
+                "namespace": "demo-app",
+                "resourceVersion": "17061",
+                "uid": "8b345625-f672-47a0-9cb8-e42e86bcf4ec"
+            },
+            "reason": "Started",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "desiredphase"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:14:39Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "17060",
+                "uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:14:39Z",
+            "message": "Successfully update desiredPhase of resource",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/field": "desiredPhase",
+                    "chaos-mesh.org/type": "updated"
+                },
+                "creationTimestamp": "2026-12-18T12:14:39Z",
+                "name": "demo-cpu-stress.18f2581c442ba069",
+                "namespace": "demo-app",
+                "resourceVersion": "17064",
+                "uid": "f3db82ba-6e19-469c-a761-59f74b1dd0bd"
+            },
+            "reason": "Updated",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "desiredphase"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:14:40Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "17065",
+                "uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:14:40Z",
+            "message": "Successfully apply chaos for demo-app/payments-6f777dc988-2nqlz/app",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/id": "demo-app/payments-6f777dc988-2nqlz/app",
+                    "chaos-mesh.org/type": "applied"
+                },
+                "creationTimestamp": "2026-12-18T12:14:40Z",
+                "name": "demo-cpu-stress.18f2581c5b0abad3",
+                "namespace": "demo-app",
+                "resourceVersion": "17066",
+                "uid": "4fb0030d-8b78-4f80-b5c4-f9909f9c2aaa"
+            },
+            "reason": "Applied",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "records"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:14:40Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "17065",
+                "uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:14:40Z",
+            "message": "Successfully update records of resource",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/field": "records",
+                    "chaos-mesh.org/type": "updated"
+                },
+                "creationTimestamp": "2026-12-18T12:14:40Z",
+                "name": "demo-cpu-stress.18f2581c5c2d0958",
+                "namespace": "demo-app",
+                "resourceVersion": "17068",
+                "uid": "deca5722-43a5-4c88-841c-6cffef9a61eb"
+            },
+            "reason": "Updated",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "records"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:16:39Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "17069",
+                "uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:16:39Z",
+            "message": "Time up according to the duration",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/type": "time-up"
+                },
+                "creationTimestamp": "2026-12-18T12:16:39Z",
+                "name": "demo-cpu-stress.18f258380b0a0456",
+                "namespace": "demo-app",
+                "resourceVersion": "17298",
+                "uid": "cbb6667f-e454-46fc-a5ac-250f4e4080a6"
+            },
+            "reason": "TimeUp",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "desiredphase"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:16:39Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "17069",
+                "uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:16:39Z",
+            "message": "Successfully update desiredPhase of resource",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/field": "desiredPhase",
+                    "chaos-mesh.org/type": "updated"
+                },
+                "creationTimestamp": "2026-12-18T12:16:39Z",
+                "name": "demo-cpu-stress.18f258380cd66c6e",
+                "namespace": "demo-app",
+                "resourceVersion": "17300",
+                "uid": "b4eaff22-9334-4d00-a58f-de6eb68dbb87"
+            },
+            "reason": "Updated",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "desiredphase"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:16:39Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "17299",
+                "uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:16:39Z",
+            "message": "Successfully recover chaos for demo-app/payments-6f777dc988-2nqlz/app",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/id": "demo-app/payments-6f777dc988-2nqlz/app",
+                    "chaos-mesh.org/type": "recovered"
+                },
+                "creationTimestamp": "2026-12-18T12:16:39Z",
+                "name": "demo-cpu-stress.18f25838185bb820",
+                "namespace": "demo-app",
+                "resourceVersion": "17301",
+                "uid": "feb17580-a457-4ed4-b483-49c4f8b9b4c1"
+            },
+            "reason": "Recovered",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "records"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:16:39Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "17299",
+                "uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:16:39Z",
+            "message": "Successfully update records of resource",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/field": "records",
+                    "chaos-mesh.org/type": "updated"
+                },
+                "creationTimestamp": "2026-12-18T12:16:39Z",
+                "name": "demo-cpu-stress.18f25838192ddcd6",
+                "namespace": "demo-app",
+                "resourceVersion": "17303",
+                "uid": "833029b9-cfdc-4e63-b64c-a62b20714a27"
+            },
+            "reason": "Updated",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "records"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:16:39Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "17305",
+                "uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:16:39Z",
+            "message": "Finalizer has been removed",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/type": "finalizer-removed"
+                },
+                "creationTimestamp": "2026-12-18T12:16:39Z",
+                "name": "demo-cpu-stress.18f258384000acf0",
+                "namespace": "demo-app",
+                "resourceVersion": "17306",
+                "uid": "0c4859b6-c646-43ec-8446-b6ff3c0f2994"
+            },
+            "reason": "FinalizerInited",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "cleanFinalizers"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-18T12:16:39Z",
+            "involvedObject": {
+                "apiVersion": "chaos-mesh.org/v1alpha1",
+                "kind": "StressChaos",
+                "name": "demo-cpu-stress",
+                "namespace": "demo-app",
+                "resourceVersion": "17305",
+                "uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-18T12:16:39Z",
+            "message": "Successfully update finalizer of resource",
+            "metadata": {
+                "annotations": {
+                    "chaos-mesh.org/field": "finalizer",
+                    "chaos-mesh.org/type": "updated"
+                },
+                "creationTimestamp": "2026-12-18T12:16:39Z",
+                "name": "demo-cpu-stress.18f2583840fa1ffd",
+                "namespace": "demo-app",
+                "resourceVersion": "17308",
+                "uid": "c55f4087-5c7d-46e7-9196-f5ddbe3b92ec"
+            },
+            "reason": "Updated",
+            "reportingComponent": "",
+            "reportingInstance": "",
+            "source": {
+                "component": "cleanFinalizers"
+            },
+            "type": "Normal"
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}

@@ -1,0 +1,25 @@
+{"timestamp": "2026-12-18T09:31:17.187907+00:00", "event": "start", "rate_limit": "at most one request per second", "max_seconds": 360}
+{"timestamp": "2026-12-18T09:31:17.407965+00:00", "event": "pressure", "cpu_some": 0.69, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.02, "io_full": 0.02}
+{"timestamp": "2026-12-18T09:31:33.379843+00:00", "event": "pressure", "cpu_some": 0.38, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:31:49.355748+00:00", "event": "pressure", "cpu_some": 0.6, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:32:05.420471+00:00", "event": "pressure", "cpu_some": 0.76, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:32:21.105770+00:00", "event": "pressure", "cpu_some": 0.36, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:32:36.810707+00:00", "event": "pressure", "cpu_some": 0.19, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:32:52.490009+00:00", "event": "pressure", "cpu_some": 0.04, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:33:08.326383+00:00", "event": "pressure", "cpu_some": 0.0, "cpu_full": 0.0, "memory_some": 0.14, "memory_full": 0.14, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:33:24.242559+00:00", "event": "pressure", "cpu_some": 0.18, "cpu_full": 0.0, "memory_some": 0.02, "memory_full": 0.02, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:33:40.106138+00:00", "event": "pressure", "cpu_some": 0.26, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:33:55.021416+00:00", "event": "pressure", "cpu_some": 0.44, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:34:11.002957+00:00", "event": "pressure", "cpu_some": 0.28, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:34:26.687526+00:00", "event": "pressure", "cpu_some": 0.46, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:34:42.466580+00:00", "event": "pressure", "cpu_some": 0.19, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:34:58.489627+00:00", "event": "pressure", "cpu_some": 0.38, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:35:14.347398+00:00", "event": "pressure", "cpu_some": 0.81, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:35:30.086701+00:00", "event": "pressure", "cpu_some": 0.16, "cpu_full": 0.0, "memory_some": 0.08, "memory_full": 0.08, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:35:46.142773+00:00", "event": "pressure", "cpu_some": 0.31, "cpu_full": 0.0, "memory_some": 0.01, "memory_full": 0.01, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:36:01.821399+00:00", "event": "pressure", "cpu_some": 0.1, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:36:17.722076+00:00", "event": "pressure", "cpu_some": 0.41, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:36:33.409843+00:00", "event": "pressure", "cpu_some": 0.26, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:36:49.180202+00:00", "event": "pressure", "cpu_some": 0.09, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:37:04.983382+00:00", "event": "pressure", "cpu_some": 0.07, "cpu_full": 0.0, "memory_some": 0.0, "memory_full": 0.0, "io_some": 0.0, "io_full": 0.0}
+{"timestamp": "2026-12-18T09:37:17.442279+00:00", "event": "complete", "requests": 341}

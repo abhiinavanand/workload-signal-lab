@@ -1,0 +1,16 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: HTTPChaos
+metadata:
+  name: demo-http-error
+  namespace: demo-app
+spec:
+  mode: one
+  duration: "45s"
+  selector:
+    namespaces: [demo-app]
+    labelSelectors: {app: payments}
+  target: Response
+  port: 8080
+  method: GET
+  path: /
+  replace: {code: 503}

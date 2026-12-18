@@ -1,0 +1,103 @@
+Fri Dec 18 11:07:02 UTC 2026
+NAME: chaos-mesh
+LAST DEPLOYED: Fri Dec 18 16:35:04 2026
+NAMESPACE: chaos-mesh
+STATUS: deployed
+REVISION: 2
+DESCRIPTION: Upgrade complete
+RESOURCES:
+==> v1/RoleBinding
+NAME                                          ROLE                                                      AGE
+chaos-mesh-chaos-dashboard-target-namespace   ClusterRole/chaos-mesh-chaos-dashboard-target-namespace   3m29s
+chaos-mesh-chaos-controller-manager-control-plane   Role/chaos-mesh-chaos-controller-manager-control-plane   3m29s
+chaos-mesh-chaos-controller-manager-target-namespace   ClusterRole/chaos-mesh-chaos-controller-manager-target-namespace   3m29s
+
+==> v1/Pod(related)
+NAME                 READY   STATUS    RESTARTS   AGE
+chaos-daemon-zcwk2   1/1     Running   0          116s
+chaos-controller-manager-5b6d8488f9-55bp2   1/1   Running   0     116s
+
+==> v1/Deployment
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE
+chaos-controller-manager   1/1     1            1           3m29s
+
+==> v1/MutatingWebhookConfiguration
+NAME                  WEBHOOKS   AGE
+chaos-mesh-mutation   19         3m29s
+
+==> v1/ValidatingWebhookConfiguration
+chaos-mesh-validation   19    3m29s
+chaos-mesh-validation-auth   1     3m29s
+
+==> v1/ServiceAccount
+NAME           AGE
+chaos-daemon   3m29s
+chaos-dashboard   3m29s
+chaos-controller-manager   3m29s
+
+==> v1/Secret
+NAME                       TYPE     DATA   AGE
+chaos-mesh-webhook-certs   Opaque   3      3m29s
+chaos-mesh-daemon-certs   Opaque   3     3m29s
+chaos-mesh-daemon-client-certs   Opaque   3     3m29s
+chaos-mesh-chaosd-client-certs   Opaque   4     3m29s
+
+==> v1/ClusterRoleBinding
+NAME                                       ROLE                                                   AGE
+chaos-mesh-chaos-dashboard-cluster-level   ClusterRole/chaos-mesh-chaos-dashboard-cluster-level   3m29s
+chaos-mesh-chaos-controller-manager-cluster-level   ClusterRole/chaos-mesh-chaos-controller-manager-cluster-level   3m29s
+
+==> v1/Service
+NAME           TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)               AGE
+chaos-daemon   ClusterIP   None         <none>        31767/TCP,31766/TCP   3m29s
+chaos-mesh-controller-manager   ClusterIP   10.96.21.244   <none>   443/TCP,10081/TCP,10080/TCP   3m29s
+
+==> v1/DaemonSet
+NAME           DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR   AGE
+chaos-daemon   1         1         1       1            1           <none>          3m29s
+
+==> v1/ClusterRole
+NAME                                       CREATED AT
+chaos-mesh-chaos-dashboard-cluster-level   2026-12-18T11:03:33Z
+chaos-mesh-chaos-dashboard-target-namespace   2026-12-18T11:03:33Z
+chaos-mesh-chaos-controller-manager-target-namespace   2026-12-18T11:03:33Z
+chaos-mesh-chaos-controller-manager-cluster-level   2026-12-18T11:03:33Z
+
+==> v1/Role
+chaos-mesh-chaos-controller-manager-control-plane   2026-12-18T11:03:33Z
+
+
+TEST SUITE: None
+NOTES:
+1. Make sure chaos-mesh components are running
+   kubectl get pods --namespace chaos-mesh -l app.kubernetes.io/instance=chaos-mesh
+NAME                                       READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                            SELECTOR
+deployment.apps/chaos-controller-manager   1/1     1            1           3m29s   chaos-mesh   cr.chaos-mesh.dev/chaos-mesh/chaos-mesh:v2.8.10   app.kubernetes.io/component=controller-manager,app.kubernetes.io/instance=chaos-mesh,app.kubernetes.io/name=chaos-mesh
+
+NAME                          DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR   AGE     CONTAINERS     IMAGES                                              SELECTOR
+daemonset.apps/chaos-daemon   1         1         1       1            1           <none>          3m29s   chaos-daemon   cr.chaos-mesh.dev/chaos-mesh/chaos-daemon:v2.8.10   app.kubernetes.io/component=chaos-daemon,app.kubernetes.io/instance=chaos-mesh,app.kubernetes.io/name=chaos-mesh
+
+NAME                                            READY   STATUS    RESTARTS   AGE    IP            NODE                           NOMINATED NODE   READINESS GATES
+pod/chaos-controller-manager-5b6d8488f9-55bp2   1/1     Running   0          116s   10.244.0.16   tracemesh-test-control-plane   <none>           <none>
+pod/chaos-daemon-zcwk2                          1/1     Running   0          116s   10.244.0.17   tracemesh-test-control-plane   <none>           <none>
+NAME                                        CPU(cores)   MEMORY(bytes)
+chaos-controller-manager-5b6d8488f9-55bp2   8m           31Mi
+chaos-daemon-zcwk2                          0m           8Mi
+NAME                           CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)
+tracemesh-test-control-plane   359m         4%       1901Mi          48%
+Controller permission to get demo-app pods
+yes
+Controller permission to get kube-system pods
+no
+Fault resources
+No resources found
+/tracemesh-dev-control-plane running=false
+/rca-research-control-plane running=false
+tracemesh-test-control-plane 43.35% 1.855GiB / 3.827GiB
+tracemesh-db-1 0.04% 24.18MiB / 3.827GiB
+some avg10=0.27 avg60=1.00 avg300=1.03 total=8169937236
+full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+some avg10=0.00 avg60=0.00 avg300=0.00 total=3078631175
+full avg10=0.00 avg60=0.00 avg300=0.00 total=1726935015
+some avg10=0.00 avg60=0.01 avg300=0.00 total=7388882250
+full avg10=0.00 avg60=0.00 avg300=0.00 total=3276972571

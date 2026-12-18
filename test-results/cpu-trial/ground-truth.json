@@ -1,0 +1,12 @@
+{
+  "experiment": "demo-cpu-stress",
+  "target": "payments",
+  "parameters": {
+    "workers": 1,
+    "load": 50,
+    "duration_seconds": 120,
+    "cpu_limit": "250m"
+  },
+  "created_at": 1797595847.045202,
+  "resource_uid": "5eb73729-d989-4abb-ad39-be6bf52ab7e5"
+}

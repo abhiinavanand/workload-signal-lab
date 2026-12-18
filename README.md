@@ -162,3 +162,38 @@ Open a workload and confirm that the entire preceding hour was healthy before se
 Prometheus supplies CPU, memory and, when instrumented, HTTP metrics. CPU throttling, restart counts and availability have statistical rules but no historical baseline source in the current live integration. Current Kubernetes failure reasons provide immediate categorical evidence. Persistence uses distinct Prometheus scrape timestamps, deduplicating repeated range evaluations. Source queries apply their existing freshness filters. HTTP metrics require supported request counters and duration histograms.
 
 Run `alembic upgrade head` before starting the updated API. Milestone 3's deterministic tests and database smoke test are offline verification. Live Kubernetes monitoring and Milestone 2B acceptance remain pending until infrastructure is stable. No RCA ranking, agents or remediation are implemented.
+
+## Milestone 4 — topology-aware RCA
+
+Open **RCA** and run an investigation. Choose a namespace or leave it blank for cluster scope. All methods use the same 15-minute window. The default is Anomaly + Propagation (`anomaly_topology`), selected from the saved research experiment. Its performance is specific to that dataset.
+
+Available methods are anomaly-only, anomaly + propagation, anomaly + temporal, combined topology-aware, and evidence-aware topology ranking. The combined score is `0.5 A + 0.3 P + 0.2 T`. The two ablations use weights `(0.625, 0.375, 0)` and `(0.7143, 0, 0.2857)`. Scores are bounded heuristics and are not probabilities.
+
+Caller → callee edges come from fresh paired client/server spans with verified Kubernetes workload identities. A downstream candidate receives propagation credit from anomalous upstream callers. Temporal scoring favors earlier onset within the observed anomalous set. The evidence-aware variant discounts throughput-only starvation (0.12 with an active upstream cause, otherwise 0.4) and dependency-explained symptoms (0.72). It checks onset consistency with the research tolerances of 0.5, 1 and 1.5 seconds. Ties sort by score, anomaly score, propagation score, fewer transitive dependencies, then stable workload UID. Observed paths are hypotheses and do not establish causation.
+
+Without verified edges the investigation falls back to anomaly-only ranking. Missing baselines, stale evidence and passive starvation can produce abstention. Intrinsic resource or lifecycle evidence supports a suspected cause; local symptoms alone require corroborating upstream propagation. Separate anomalous components and independently supported intrinsic failures can yield multiple suspected causes.
+
+### Investigation API
+
+- `GET /rca/algorithms` lists methods and weights.
+- `POST /rca/investigations` accepts `{"namespace":"demo","algorithm":"anomaly_topology"}`. Omit the namespace or use null for cluster scope.
+- `GET /rca/investigations/{id}/candidates` returns the snapshot ranking.
+- `GET /rca/investigations/{id}/candidates/{uid}` returns evidence, metric points, events and paths.
+
+Runs perform read-only queries. Up to 30 workloads are sampled per investigation, prioritizing the requested namespace. Coverage and limits are reported. Snapshots are process-local, bounded to 20, and expire after 10 minutes. There is no background incident management or remediation.
+
+### Offline research replay
+
+With a separate read-only checkout of Kubernetes-RCA and its Node dependencies installed, run from this project
+
+```sh
+.venv/bin/python tools/replay_rca.py /path/to/Kubernetes-RCA --compare-js
+```
+
+The adapter reads saved frames, baseline summaries and the research topology. Ground-truth labels are used only for evaluation. It compares Python scores and ordering against the original JavaScript engine and reports fault-only Top-1, Top-3 and MRR. Research compatibility uses the original fallback baselines and includes healthy candidates in rankings. Live analysis uses captured baselines, fresh verified edges, persistence and stricter abstention. Offline results therefore do not establish live performance.
+
+Live Kubernetes acceptance remains pending. No fault injection is required to run an investigation.
+
+## Fresh-cluster validation
+
+The [dedicated test setup](examples/demo-app/README.md) is running on `kind-tracemesh-test`. See [TEST_CLUSTER_REPORT.md](TEST_CLUSTER_REPORT.md) for connection and restoration details and [LIVE_VALIDATION.md](LIVE_VALIDATION.md) for verified telemetry and healthy baselines. [External fault experiments](examples/chaos/README.md) are prepared. Chaos Mesh is installed in the test cluster; fault execution requires separate approval.

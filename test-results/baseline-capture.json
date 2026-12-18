@@ -1,0 +1,224 @@
+{
+  "gateway": {
+    "baselines": {
+      "cpuMillicores": {
+        "mean": 9.44210093673132,
+        "std": 15,
+        "raw_std": 4.625030831306936,
+        "min": 0.22278000000000023,
+        "max": 14.23932212634435,
+        "count": 29,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586231.401,
+        "window_end": 1797586694.431,
+        "source": "prometheus",
+        "healthy_attested": true
+      },
+      "memoryMb": {
+        "mean": 40.79983836206897,
+        "std": 10,
+        "raw_std": 1.1999668003995663,
+        "min": 39.62109375,
+        "max": 42.46484375,
+        "count": 29,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586231.401,
+        "window_end": 1797586694.431,
+        "source": "prometheus",
+        "healthy_attested": true
+      },
+      "latencyMs": {
+        "mean": 20.958093489577728,
+        "std": 10,
+        "raw_std": 1.81331460884562,
+        "min": 18.873910485220865,
+        "max": 25.80177246864974,
+        "count": 29,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586288.056,
+        "window_end": 1797586708.038,
+        "source": "prometheus",
+        "healthy_attested": true
+      },
+      "errorRate": {
+        "mean": 0.0,
+        "std": 0.02,
+        "raw_std": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "count": 29,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586288.056,
+        "window_end": 1797586708.038,
+        "source": "prometheus",
+        "healthy_attested": true
+      },
+      "throughputRps": {
+        "mean": 0.5949762404350225,
+        "std": 0.5,
+        "raw_std": 0.3096888487208223,
+        "min": 0.0,
+        "max": 0.9474016632162531,
+        "count": 30,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586273.056,
+        "window_end": 1797586708.038,
+        "source": "prometheus",
+        "healthy_attested": true
+      }
+    }
+  },
+  "orders": {
+    "baselines": {
+      "cpuMillicores": {
+        "mean": 8.621865836034464,
+        "std": 15,
+        "raw_std": 4.311740957605972,
+        "min": 1.0172292465569823,
+        "max": 13.223208570443784,
+        "count": 28,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586254.01,
+        "window_end": 1797586701.793,
+        "source": "prometheus",
+        "healthy_attested": true
+      },
+      "memoryMb": {
+        "mean": 40.653825431034484,
+        "std": 10,
+        "raw_std": 1.2476144812680658,
+        "min": 39.42578125,
+        "max": 42.2421875,
+        "count": 29,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586224.167,
+        "window_end": 1797586701.793,
+        "source": "prometheus",
+        "healthy_attested": true
+      },
+      "latencyMs": {
+        "mean": 10.256745492145606,
+        "std": 10,
+        "raw_std": 0.9160385769470446,
+        "min": 8.88994604394986,
+        "max": 13.275330352480289,
+        "count": 29,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586279.713,
+        "window_end": 1797586699.698,
+        "source": "prometheus",
+        "healthy_attested": true
+      },
+      "errorRate": {
+        "mean": 0.0,
+        "std": 0.02,
+        "raw_std": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "count": 29,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586279.713,
+        "window_end": 1797586699.698,
+        "source": "prometheus",
+        "healthy_attested": true
+      },
+      "throughputRps": {
+        "mean": 0.5962165255749605,
+        "std": 0.5,
+        "raw_std": 0.3177037438580102,
+        "min": 0.0,
+        "max": 0.9473983388949124,
+        "count": 30,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586264.713,
+        "window_end": 1797586699.698,
+        "source": "prometheus",
+        "healthy_attested": true
+      }
+    }
+  },
+  "payments": {
+    "baselines": {
+      "cpuMillicores": {
+        "mean": 6.985889950515931,
+        "std": 15,
+        "raw_std": 3.6408907520663734,
+        "min": 0.3150338498770128,
+        "max": 10.784143264309575,
+        "count": 26,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586229.312,
+        "window_end": 1797586700.986,
+        "source": "prometheus",
+        "healthy_attested": true
+      },
+      "memoryMb": {
+        "mean": 41.380642361111114,
+        "std": 10,
+        "raw_std": 1.1884881771648454,
+        "min": 40.09765625,
+        "max": 42.68359375,
+        "count": 27,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586212.508,
+        "window_end": 1797586700.986,
+        "source": "prometheus",
+        "healthy_attested": true
+      },
+      "latencyMs": {
+        "mean": 0.38280677473254565,
+        "std": 10,
+        "raw_std": 0.03230925444265105,
+        "min": 0.30888938188304643,
+        "max": 0.453378180022439,
+        "count": 29,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586290.47,
+        "window_end": 1797586710.453,
+        "source": "prometheus",
+        "healthy_attested": true
+      },
+      "errorRate": {
+        "mean": 0.0,
+        "std": 0.02,
+        "raw_std": 0.0,
+        "min": 0.0,
+        "max": 0.0,
+        "count": 29,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586290.47,
+        "window_end": 1797586710.453,
+        "source": "prometheus",
+        "healthy_attested": true
+      },
+      "throughputRps": {
+        "mean": 0.5963836762081081,
+        "std": 0.5,
+        "raw_std": 0.3075258350547995,
+        "min": 0.0,
+        "max": 0.9474016632162531,
+        "count": 30,
+        "missing_count": 0,
+        "sufficient": true,
+        "window_start": 1797586275.469,
+        "window_end": 1797586710.453,
+        "source": "prometheus",
+        "healthy_attested": true
+      }
+    }
+  }
+}

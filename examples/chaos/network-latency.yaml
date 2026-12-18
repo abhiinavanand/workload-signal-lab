@@ -1,0 +1,19 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: demo-network-latency
+  namespace: demo-app
+spec:
+  mode: one
+  duration: "45s"
+  selector:
+    namespaces: [demo-app]
+    labelSelectors: {app: orders}
+  action: delay
+  direction: to
+  target:
+    mode: all
+    selector:
+      namespaces: [demo-app]
+      labelSelectors: {app: payments}
+  delay: {latency: "200ms", correlation: "0", jitter: "0ms"}

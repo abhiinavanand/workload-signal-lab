@@ -23,11 +23,16 @@ def in_cluster_context():
 
 
 def api_client(context):
+    configuration = client.Configuration()
     if context == "in-cluster" and in_cluster_context():
-        configuration = client.Configuration()
         config.load_incluster_config(client_configuration=configuration)
+        configuration.retries = 0
         return client.ApiClient(configuration)
-    return config.new_client_from_config(context=context, persist_config=False)
+    # Surface connection failures promptly to the dashboard. The UI offers an explicit retry.
+    configuration.retries = 0
+    return config.new_client_from_config(
+        context=context, persist_config=False, client_configuration=configuration
+    )
 
 
 TIMEOUT = (3, 10)
@@ -59,7 +64,12 @@ def discover(context, namespace=None):
         warnings = []
 
         def listing(obj, method, namespaced=True):
-            name = ("list_namespaced_" if namespace and namespaced else "list_") + method
+            if not namespaced:
+                name = "list_" + method
+            elif namespace:
+                name = "list_namespaced_" + method
+            else:
+                name = "list_" + method + "_for_all_namespaces"
             fn = getattr(obj, name)
             try:
                 kwargs = {"_request_timeout": TIMEOUT}
@@ -67,6 +77,8 @@ def discover(context, namespace=None):
                     kwargs["namespace"] = namespace
                 return fn(**kwargs).items
             except ApiException as exc:
+                if exc.status == 401:
+                    raise
                 warnings.append(f"{method}: Kubernetes returned HTTP {exc.status}")
                 return []
 
@@ -186,7 +198,17 @@ def discover(context, namespace=None):
                 for s in listing(core, "service")
             ],
             "events": [
-                {"reason": e.reason, "message": e.message, "namespace": e.metadata.namespace}
+                {
+                    "reason": e.reason,
+                    "message": e.message,
+                    "namespace": e.metadata.namespace,
+                    "object_uid": e.involved_object.uid if e.involved_object else None,
+                    "timestamp": (
+                        e.last_timestamp or e.event_time or e.metadata.creation_timestamp
+                    ).timestamp()
+                    if (e.last_timestamp or e.event_time or e.metadata.creation_timestamp)
+                    else None,
+                }
                 for e in listing(core, "event")
                 if e.type == "Warning"
             ],
@@ -286,3 +308,92 @@ def topology_inventory(context):
         except (ApiException, HTTPError, OSError):
             warnings.append("Kubernetes resource metrics unavailable")
     return {"workloads": workloads, "warnings": warnings}
+
+
+def error_details(exc):
+    """Classify transport and API failures without exposing kubeconfig credentials."""
+    import ssl
+
+    from urllib3.exceptions import HTTPError, NewConnectionError, SSLError
+    from urllib3.exceptions import TimeoutError as UrllibTimeout
+
+    chain = []
+    seen = set()
+    current = exc
+    while isinstance(current, BaseException) and id(current) not in seen:
+        seen.add(id(current))
+        chain.append(current)
+        current = getattr(current, "reason", None) or current.__cause__ or current.__context__
+    for error in chain:
+        if isinstance(error, ApiException):
+            status = error.status
+            if status == 401:
+                return {
+                    "code": "authentication",
+                    "message": "Kubernetes rejected the credentials.",
+                    "action": "Refresh the kubeconfig credentials and reconnect.",
+                    "status": 401,
+                }
+            if status == 403:
+                return {
+                    "code": "permission",
+                    "message": "Kubernetes denied this operation.",
+                    "action": "Check the context's read-only RBAC permissions.",
+                    "status": 403,
+                }
+            if status and status > 0:
+                return {
+                    "code": "api_error",
+                    "message": f"Kubernetes returned HTTP {status}.",
+                    "action": "Check the API server and retry.",
+                    "status": 502,
+                }
+    if any(isinstance(e, (ssl.SSLError, SSLError)) for e in chain):
+        return {
+            "code": "tls",
+            "message": "Kubernetes TLS verification failed.",
+            "action": "Check the API server CA, certificate expiry and kubeconfig endpoint.",
+            "status": 502,
+        }
+    if any(
+        isinstance(e, (TimeoutError, UrllibTimeout)) and not isinstance(e, NewConnectionError)
+        for e in chain
+    ):
+        return {
+            "code": "timeout",
+            "message": "The Kubernetes API timed out.",
+            "action": "Check Docker and node resource pressure, then retry.",
+            "status": 504,
+        }
+    if any(isinstance(e, config.ConfigException) for e in chain):
+        return {
+            "code": "configuration",
+            "message": "The selected kubeconfig could not be loaded.",
+            "action": "Check the backend KUBECONFIG and select an available context.",
+            "status": 503,
+        }
+    if any(isinstance(e, (HTTPError, OSError)) for e in chain):
+        return {
+            "code": "connection",
+            "message": "The Kubernetes API could not be reached.",
+            "action": "Check Docker, the cluster endpoint and port connectivity.",
+            "status": 503,
+        }
+    return {
+        "code": "unavailable",
+        "message": "Kubernetes discovery failed.",
+        "action": "Check backend logs and the selected context, then retry.",
+        "status": 502,
+    }
+
+
+def probe(context):
+    if not context:
+        return {"state": "not_configured", "message": "Select a Kubernetes context in Settings."}
+    try:
+        with api_client(context) as api:
+            client.CoreV1Api(api).list_namespace(limit=1, _request_timeout=(3, 6))
+        return {"state": "healthy", "message": "Kubernetes API is reachable."}
+    except Exception as exc:
+        details = error_details(exc)
+        return {"state": "limited" if details["code"] == "permission" else "unavailable", **details}

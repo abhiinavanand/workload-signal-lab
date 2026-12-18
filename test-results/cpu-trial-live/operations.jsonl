@@ -1,0 +1,7 @@
+{"timestamp": 1797596033.1026828, "event": "preflight_traffic_started"}
+{"timestamp": 1797596079.6739788, "event": "created", "resource_uid": "044be94c-3a0d-460f-97d9-1e734390d9f7"}
+{"timestamp": 1797596095.393378, "event": "injection_confirmed"}
+{"timestamp": 1797596199.9970791, "event": "stress_deleted"}
+{"timestamp": 1797596200.157712, "event": "namespace_protected"}
+{"timestamp": 1797596200.158176, "event": "recovery_observation_started"}
+{"timestamp": 1797596530.2114508, "event": "finished", "baselines_unchanged": true, "cleanup_state": {"attempted": false, "annotated": false}}

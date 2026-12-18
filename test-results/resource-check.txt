@@ -1,0 +1,18 @@
+Read-only resource check, 2026-12-18
+docker info: CPUs=8 memoryBytes=4108828672
+kind get clusters:
+rca-research
+tracemesh-dev
+
+docker stats --no-stream:
+tracemesh-db-1 39.20% 11MiB / 3.827GiB
+tracemesh-dev-control-plane 321.63% 1.296GiB / 3.827GiB
+rca-research-control-plane 426.39% 1.872GiB / 3.827GiB
+
+tracemesh-dev-control-plane cgroup pressure:
+cpu some avg10=67.05 avg60=62.34 avg300=41.81
+cpu full avg10=35.63 avg60=33.11 avg300=23.13
+memory some avg10=1.87 avg60=2.90 avg300=4.17
+memory full avg10=0.01 avg60=0.32 avg300=0.95
+io some avg10=3.44 avg60=8.38 avg300=12.92
+io full avg10=0.38 avg60=2.15 avg300=5.02

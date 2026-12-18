@@ -1,0 +1,4 @@
+{"timestamp": 1797595800.729816, "event": "preflight_traffic_started"}
+{"timestamp": 1797595847.045789, "event": "created", "resource_uid": "5eb73729-d989-4abb-ad39-be6bf52ab7e5"}
+{"timestamp": 1797595916.590326, "event": "cleanup_error", "error": "Command '['kubectl', '--context', 'kind-tracemesh-test', '-n', 'demo-app', 'delete', 'stresschaos', 'demo-cpu-stress', '--ignore-not-found', '--wait=true', '--timeout=35s']' returned non-zero exit status 1."}
+{"timestamp": 1797595916.607015, "event": "finished", "baselines_unchanged": true, "cleanup_state": {"attempted": true, "annotated": true}}

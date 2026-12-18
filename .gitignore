@@ -8,3 +8,8 @@ node_modules/
 dist/
 
 .local/
+
+# Dedicated test credentials
+.tracemesh-test.kubeconfig
+
+.DS_Store

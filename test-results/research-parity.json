@@ -1,0 +1,40 @@
+{
+  "complete_trials": 36,
+  "metrics": {
+    "anomaly_only": {
+      "fault_runs": 30,
+      "top1": 0.8333333333333334,
+      "top3": 1.0,
+      "mrr": 0.9
+    },
+    "anomaly_topology": {
+      "fault_runs": 30,
+      "top1": 0.8666666666666667,
+      "top3": 1.0,
+      "mrr": 0.9333333333333333
+    },
+    "anomaly_temporal": {
+      "fault_runs": 30,
+      "top1": 0.7333333333333333,
+      "top3": 1.0,
+      "mrr": 0.8444444444444444
+    },
+    "topology_aware": {
+      "fault_runs": 30,
+      "top1": 0.7666666666666667,
+      "top3": 1.0,
+      "mrr": 0.8833333333333333
+    },
+    "evidence_topology_aware": {
+      "fault_runs": 30,
+      "top1": 0.7666666666666667,
+      "top3": 1.0,
+      "mrr": 0.8555555555555556
+    }
+  },
+  "js_comparison": {
+    "enabled": true,
+    "mismatch_count": 0,
+    "examples": []
+  }
+}

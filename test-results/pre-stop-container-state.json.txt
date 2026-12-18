@@ -1,0 +1,90 @@
+{
+  "recorded_at": "2026-12-18T09:27:11.361069+00:00",
+  "containers": [
+    {
+      "Name": "/tracemesh-dev-control-plane",
+      "Id": "f7fbfc8acc54e610fc9988b58f9521f0c7ce723cde2c220d94bdac9f9b54aff4",
+      "State": {
+        "Status": "running",
+        "Running": true,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 75650,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-17T22:47:25.738228134Z",
+        "FinishedAt": "2026-12-17T22:47:25.286676551Z"
+      },
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/lib/modules",
+          "Destination": "/lib/modules",
+          "Mode": "ro",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "volume",
+          "Name": "fd279e7efb2a595a10cfdf31e20a98c7ae632a80bf2b808cae4e90f8726c1230",
+          "Source": "/var/lib/docker/volumes/fd279e7efb2a595a10cfdf31e20a98c7ae632a80bf2b808cae4e90f8726c1230/_data",
+          "Destination": "/var",
+          "Driver": "local",
+          "Mode": "",
+          "RW": true,
+          "Propagation": ""
+        }
+      ],
+      "restart_policy": {
+        "Name": "on-failure",
+        "MaximumRetryCount": 1
+      },
+      "image": "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
+    },
+    {
+      "Name": "/rca-research-control-plane",
+      "Id": "11b77c381885ee4671338eba736182d60075f52be2f1f82494c8155d941f543a",
+      "State": {
+        "Status": "running",
+        "Running": true,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": true,
+        "Dead": false,
+        "Pid": 589,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-17T20:55:53.100852167Z",
+        "FinishedAt": "2026-12-15T22:39:31.682233251Z"
+      },
+      "Mounts": [
+        {
+          "Type": "bind",
+          "Source": "/lib/modules",
+          "Destination": "/lib/modules",
+          "Mode": "ro",
+          "RW": false,
+          "Propagation": "rprivate"
+        },
+        {
+          "Type": "volume",
+          "Name": "afc72afe0aa0d813a2425487c63eca3ec7f3965a12d2a1e35629f9e9af644464",
+          "Source": "/var/lib/docker/volumes/afc72afe0aa0d813a2425487c63eca3ec7f3965a12d2a1e35629f9e9af644464/_data",
+          "Destination": "/var",
+          "Driver": "local",
+          "Mode": "",
+          "RW": true,
+          "Propagation": ""
+        }
+      ],
+      "restart_policy": {
+        "Name": "on-failure",
+        "MaximumRetryCount": 1
+      },
+      "image": "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
+    }
+  ],
+  "experiment_check": "Both clusters: no Jobs or CronJobs, no chaos/experiment/fault CRDs found; listed running pods and host process names. No active fault or load tooling identified. Research application services were running."
+}

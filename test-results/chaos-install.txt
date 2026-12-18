@@ -1,0 +1,10 @@
+NAME: chaos-mesh
+LAST DEPLOYED: Fri Dec 18 16:33:30 2026
+NAMESPACE: chaos-mesh
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+1. Make sure chaos-mesh components are running
+   kubectl get pods --namespace chaos-mesh -l app.kubernetes.io/instance=chaos-mesh

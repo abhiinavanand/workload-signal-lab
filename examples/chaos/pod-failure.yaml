@@ -1,0 +1,12 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata:
+  name: demo-pod-failure
+  namespace: demo-app
+spec:
+  mode: one
+  duration: "45s"
+  selector:
+    namespaces: [demo-app]
+    labelSelectors: {app: payments}
+  action: pod-failure

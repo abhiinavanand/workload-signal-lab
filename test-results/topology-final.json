@@ -1,0 +1,130 @@
+{
+  "nodes": [
+    {
+      "id": "a45fee2d-ffc1-47b9-8e43-a9d58873cc20",
+      "name": "gateway",
+      "namespace": "demo-app",
+      "kind": "Deployment",
+      "identity": "verified_pod_uid",
+      "available": 1,
+      "desired": 1,
+      "restarts": 0,
+      "workload_uid": "a45fee2d-ffc1-47b9-8e43-a9d58873cc20",
+      "x": 0,
+      "y": 0.0,
+      "pods": [
+        {
+          "uid": "aa6d18e8-4363-49a7-9491-e2c2d4e32e7c",
+          "name": "gateway-595986cd6b-kwkqq",
+          "ready": 1,
+          "restarts": 0,
+          "usage": [
+            {
+              "name": "app",
+              "usage": {
+                "cpu": "9690968n",
+                "memory": "40760Ki"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "39779fbb-124f-4b40-bd47-d06c917073f4",
+      "name": "orders",
+      "namespace": "demo-app",
+      "kind": "Deployment",
+      "identity": "verified_pod_uid",
+      "available": 1,
+      "desired": 1,
+      "restarts": 0,
+      "workload_uid": "39779fbb-124f-4b40-bd47-d06c917073f4",
+      "x": 260,
+      "y": 0.0,
+      "pods": [
+        {
+          "uid": "b4dda6a7-0bf6-4d16-83fd-7395c121c567",
+          "name": "orders-574bc46796-dt9zj",
+          "ready": 1,
+          "restarts": 0,
+          "usage": [
+            {
+              "name": "app",
+              "usage": {
+                "cpu": "23056240n",
+                "memory": "40408Ki"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0510d278-578c-4272-8f2f-82765e6aff45",
+      "name": "payments",
+      "namespace": "demo-app",
+      "kind": "Deployment",
+      "identity": "verified_pod_uid",
+      "available": 1,
+      "desired": 1,
+      "restarts": 0,
+      "workload_uid": "0510d278-578c-4272-8f2f-82765e6aff45",
+      "x": 520,
+      "y": 0.0,
+      "pods": [
+        {
+          "uid": "8bdd4e5c-d258-47c9-bbed-66683fb66a72",
+          "name": "payments-6f777dc988-2nqlz",
+          "ready": 1,
+          "restarts": 0,
+          "usage": [
+            {
+              "name": "app",
+              "usage": {
+                "cpu": "7263012n",
+                "memory": "41112Ki"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "caller": "a45fee2d-ffc1-47b9-8e43-a9d58873cc20",
+      "callee": "39779fbb-124f-4b40-bd47-d06c917073f4",
+      "count": 20,
+      "first_observed": 1797586616.464438,
+      "last_observed": 1797586636.429809,
+      "errors": 0,
+      "source": "jaeger_client_server_spans",
+      "mean_latency_seconds": 0.009109700000000002
+    },
+    {
+      "caller": "39779fbb-124f-4b40-bd47-d06c917073f4",
+      "callee": "0510d278-578c-4272-8f2f-82765e6aff45",
+      "count": 20,
+      "first_observed": 1797586616.467775,
+      "last_observed": 1797586636.432123,
+      "errors": 0,
+      "source": "jaeger_client_server_spans",
+      "mean_latency_seconds": 0.00164395
+    }
+  ],
+  "observed_traces": 20,
+  "window_seconds": 900,
+  "verified_nodes": 3,
+  "unresolved_nodes": 0,
+  "state": "available",
+  "diagnostic": null,
+  "coverage": {
+    "services_queried": 3,
+    "services_available": 4,
+    "failed_services": [],
+    "trace_limit_per_service": 20,
+    "infrastructure_services_excluded": 1,
+    "discovery_warnings": []
+  }
+}

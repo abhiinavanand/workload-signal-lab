@@ -1,0 +1,6 @@
+{
+  "rejected": true,
+  "reason": "Incident-like observations prevent replacing cpuMillicores baseline",
+  "window_end": 1797596190,
+  "method": "read-only invocation of existing baseline preparation on actual historical Prometheus observations; no database writes"
+}

@@ -11,7 +11,8 @@ function setup(connected=false){
  const fetchMock=vi.fn(async (input:string, options?:RequestInit)=>{
   const path=String(input)
   let body:unknown
-  if(path==='/api/contexts') body={contexts:['kind-dev']}
+  if(path==='/api/integrations') body={context:active?'kind-dev':null,integrations:{}}
+  else if(path==='/api/contexts') body={contexts:['kind-dev']}
   else if(path==='/api/connection' && options?.method==='PUT'){active=true;body={context:'kind-dev'}}
   else if(path==='/api/connection') body={context:active?'kind-dev':null}
   else if(path.startsWith('/api/permissions')) body={permissions:[{group:'core',resource:'nodes',namespace:null,state:'denied'}]}

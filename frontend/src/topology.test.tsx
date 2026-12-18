@@ -17,3 +17,13 @@ test('tracing settings display connection state',async()=>{
  mount(<TracingSettings/>)
  expect(await screen.findByText(/Status · healthy/)).toBeInTheDocument()
 })
+
+test('infrastructure can be included explicitly',async()=>{
+ const fetchMock=vi.fn(async()=>({ok:true,json:async()=>({state:'incomplete',nodes:[],edges:[],observed_traces:0})}))
+ vi.stubGlobal('fetch',fetchMock)
+ mount(<Topology/>)
+ const {default:userEvent}=await import('@testing-library/user-event')
+ await userEvent.setup().click(await screen.findByRole('checkbox',{name:'Include observability infrastructure'}))
+ const {waitFor}=await import('@testing-library/react')
+ await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/topology?include_infrastructure=true',undefined))
+})

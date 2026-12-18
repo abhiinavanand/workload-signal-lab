@@ -1,0 +1,131 @@
+{
+  "gateway": {
+    "uid": "a45fee2d-ffc1-47b9-8e43-a9d58873cc20",
+    "pods": [
+      "gateway-595986cd6b-kwkqq"
+    ],
+    "checks": {
+      "cpu": {
+        "unit": "cores",
+        "timestamp": 1797586816,
+        "tracemesh": 0.015219895972004953,
+        "prometheus": 0.015219895972004953,
+        "matches": true
+      },
+      "memory": {
+        "unit": "bytes",
+        "timestamp": 1797586816,
+        "tracemesh": 41738240.0,
+        "prometheus": 41738240.0,
+        "matches": true
+      },
+      "throughput": {
+        "unit": "requests/s",
+        "timestamp": 1797586816,
+        "tracemesh": 0.3613971684707286,
+        "prometheus": 0.3613971684707286,
+        "matches": true
+      },
+      "error_rate": {
+        "unit": "ratio",
+        "timestamp": 1797586816,
+        "tracemesh": 0.0,
+        "prometheus": 0.0,
+        "matches": true
+      },
+      "latency": {
+        "unit": "seconds",
+        "timestamp": 1797586816,
+        "tracemesh": 0.018542917893267886,
+        "prometheus": 0.018542917893267886,
+        "matches": true
+      }
+    }
+  },
+  "orders": {
+    "uid": "39779fbb-124f-4b40-bd47-d06c917073f4",
+    "pods": [
+      "orders-574bc46796-dt9zj"
+    ],
+    "checks": {
+      "cpu": {
+        "unit": "cores",
+        "timestamp": 1797586817,
+        "tracemesh": 0.015127521956882134,
+        "prometheus": 0.015127521956882134,
+        "matches": true
+      },
+      "memory": {
+        "unit": "bytes",
+        "timestamp": 1797586817,
+        "tracemesh": 41377792.0,
+        "prometheus": 41377792.0,
+        "matches": true
+      },
+      "throughput": {
+        "unit": "requests/s",
+        "timestamp": 1797586817,
+        "tracemesh": 0.3894873504333485,
+        "prometheus": 0.3894873504333485,
+        "matches": true
+      },
+      "error_rate": {
+        "unit": "ratio",
+        "timestamp": 1797586817,
+        "tracemesh": 0.0,
+        "prometheus": 0.0,
+        "matches": true
+      },
+      "latency": {
+        "unit": "seconds",
+        "timestamp": 1797586817,
+        "tracemesh": 0.008579740216019502,
+        "prometheus": 0.008579740216019502,
+        "matches": true
+      }
+    }
+  },
+  "payments": {
+    "uid": "0510d278-578c-4272-8f2f-82765e6aff45",
+    "pods": [
+      "payments-6f777dc988-2nqlz"
+    ],
+    "checks": {
+      "cpu": {
+        "unit": "cores",
+        "timestamp": 1797586817,
+        "tracemesh": 0.011748921413744978,
+        "prometheus": 0.011748921413744978,
+        "matches": true
+      },
+      "memory": {
+        "unit": "bytes",
+        "timestamp": 1797586817,
+        "tracemesh": 42098688.0,
+        "prometheus": 42098688.0,
+        "matches": true
+      },
+      "throughput": {
+        "unit": "requests/s",
+        "timestamp": 1797586817,
+        "tracemesh": 0.3544145667896006,
+        "prometheus": 0.3544145667896006,
+        "matches": true
+      },
+      "error_rate": {
+        "unit": "ratio",
+        "timestamp": 1797586817,
+        "tracemesh": 0.0,
+        "prometheus": 0.0,
+        "matches": true
+      },
+      "latency": {
+        "unit": "seconds",
+        "timestamp": 1797586817,
+        "tracemesh": 0.00031849712882326954,
+        "prometheus": 0.00031849712882326954,
+        "matches": true
+      }
+    }
+  }
+}

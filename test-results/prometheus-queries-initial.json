@@ -1,0 +1,166 @@
+{
+  "cpu": {
+    "query": "sum by (namespace,pod,container) (rate(container_cpu_usage_seconds_total{namespace=\"demo-app\",container!=\"\",container!=\"POD\"}[5m]))",
+    "response": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {
+              "container": "app",
+              "namespace": "demo-app",
+              "pod": "payments-6f777dc988-2nqlz"
+            },
+            "value": [
+              1797586301.972,
+              "0.0018894192053165422"
+            ]
+          },
+          {
+            "metric": {
+              "container": "app",
+              "namespace": "demo-app",
+              "pod": "gateway-595986cd6b-kwkqq"
+            },
+            "value": [
+              1797586301.972,
+              "0.0027303086036640084"
+            ]
+          },
+          {
+            "metric": {
+              "container": "app",
+              "namespace": "demo-app",
+              "pod": "orders-574bc46796-dt9zj"
+            },
+            "value": [
+              1797586301.972,
+              "0.0022249390509144103"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "memory": {
+    "query": "sum by (namespace,pod,container) (container_memory_working_set_bytes{namespace=\"demo-app\",container!=\"\",container!=\"POD\"})",
+    "response": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {
+              "container": "app",
+              "namespace": "demo-app",
+              "pod": "payments-6f777dc988-2nqlz"
+            },
+            "value": [
+              1797586301.979,
+              "44564480"
+            ]
+          },
+          {
+            "metric": {
+              "container": "app",
+              "namespace": "demo-app",
+              "pod": "gateway-595986cd6b-kwkqq"
+            },
+            "value": [
+              1797586301.979,
+              "44138496"
+            ]
+          },
+          {
+            "metric": {
+              "container": "app",
+              "namespace": "demo-app",
+              "pod": "orders-574bc46796-dt9zj"
+            },
+            "value": [
+              1797586301.979,
+              "43933696"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "throughput": {
+    "query": "sum by (pod) (rate(http_requests_total{namespace=\"demo-app\"}[5m]))",
+    "response": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {
+              "pod": "orders-574bc46796-dt9zj"
+            },
+            "value": [
+              1797586301.985,
+              "0.0691468924043133"
+            ]
+          },
+          {
+            "metric": {
+              "pod": "gateway-595986cd6b-kwkqq"
+            },
+            "value": [
+              1797586301.985,
+              "0.05702376587447086"
+            ]
+          },
+          {
+            "metric": {
+              "pod": "payments-6f777dc988-2nqlz"
+            },
+            "value": [
+              1797586301.985,
+              "0.06329944444444445"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "latency": {
+    "query": "sum by (pod) (rate(http_request_duration_seconds_sum{namespace=\"demo-app\"}[5m])) / sum by (pod) (rate(http_request_duration_seconds_count{namespace=\"demo-app\"}[5m]))",
+    "response": {
+      "status": "success",
+      "data": {
+        "resultType": "vector",
+        "result": [
+          {
+            "metric": {
+              "pod": "orders-574bc46796-dt9zj"
+            },
+            "value": [
+              1797586301.99,
+              "0.010606705397186087"
+            ]
+          },
+          {
+            "metric": {
+              "pod": "gateway-595986cd6b-kwkqq"
+            },
+            "value": [
+              1797586301.99,
+              "0.02449279784376297"
+            ]
+          },
+          {
+            "metric": {
+              "pod": "payments-6f777dc988-2nqlz"
+            },
+            "value": [
+              1797586301.99,
+              "0.00042024755823391586"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

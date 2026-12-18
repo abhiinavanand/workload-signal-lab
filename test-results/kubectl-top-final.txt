@@ -1,0 +1,4 @@
+NAME                        CPU(cores)   MEMORY(bytes)
+gateway-595986cd6b-kwkqq    6m           39Mi
+orders-574bc46796-dt9zj     10m          39Mi
+payments-6f777dc988-2nqlz   7m           40Mi

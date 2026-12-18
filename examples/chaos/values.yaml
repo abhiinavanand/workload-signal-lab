@@ -1,0 +1,21 @@
+# Proposed local-only Helm values. Requires approval and capacity verification.
+clusterScoped: false
+controllerManager:
+  replicaCount: 1
+  targetNamespace: demo-app
+  enableFilterNamespace: true
+  resources:
+    requests: {cpu: 25m, memory: 128Mi}
+    limits: {cpu: 250m, memory: 512Mi}
+chaosDaemon:
+  runtime: containerd
+  socketPath: /run/containerd/containerd.sock
+  resources:
+    requests: {cpu: 25m, memory: 64Mi}
+    limits: {cpu: 250m, memory: 256Mi}
+dashboard:
+  create: false
+dnsServer:
+  create: false
+prometheus:
+  create: false

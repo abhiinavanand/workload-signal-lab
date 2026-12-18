@@ -1,0 +1,24 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  creationTimestamp: "2026-12-18T11:06:35Z"
+  generation: 1
+  name: demo-cpu-stress
+  namespace: demo-app
+  uid: 1aadb9dd-fb86-4029-9228-aae404ece391
+spec:
+  containerNames:
+  - app
+  duration: 120s
+  mode: one
+  selector:
+    labelSelectors:
+      app: payments
+    namespaces:
+    - demo-app
+  stressors:
+    cpu:
+      load: 50
+      workers: 1
+status:
+  experiment: {}

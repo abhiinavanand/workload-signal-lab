@@ -26,9 +26,22 @@ def jaeger_get(endpoint, path, params=None):
     return body.get("data") or []
 
 
-def fetch_traces(endpoint, now, window=900):
+INFRASTRUCTURE_SERVICES = {
+    "jaeger-all-in-one",
+    "jaeger",
+    "otel-collector",
+    "opentelemetry-collector",
+    "prometheus",
+    "kube-state-metrics",
+}
+
+
+def fetch_traces(endpoint, now, window=900, exclude_infrastructure=False):
     services = jaeger_get(endpoint, "/api/services")
-    selected = sorted(services)[:50]
+    eligible = [
+        s for s in services if not exclude_infrastructure or s not in INFRASTRUCTURE_SERVICES
+    ]
+    selected = sorted(eligible)[:50]
 
     def fetch(service):
         try:
@@ -60,6 +73,7 @@ def fetch_traces(endpoint, now, window=900):
         "services_available": len(services),
         "failed_services": failures,
         "trace_limit_per_service": 20,
+        "infrastructure_services_excluded": len(services) - len(eligible),
     }
 
 

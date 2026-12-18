@@ -87,3 +87,59 @@ The standalone test establishes real W3C propagation and correct edge extraction
 - Verification uses deterministic offline fixtures for normal behavior, CPU and memory spikes, latency and error increases, throughput drops, missing/stale data, persistence and lifecycle signals. Migration 004 applied to local PostgreSQL and a transactional summary roundtrip succeeded with rollback.
 - No live anomaly validation is claimed. Milestone 2B Kubernetes acceptance remains pending due to the previously recorded monitoring instability. No cluster recovery, topology changes, RCA, agents or self-healing work was performed.
 - Persistence uses distinct Prometheus scrape timestamps, so repeated query evaluations cannot inflate the streak.
+
+## Milestone 4 — topology-aware RCA
+
+- Reviewed the research engine, anomaly detector, dependency graph, evaluator, experiment configuration and methodology in the separate Kubernetes-RCA checkout at `7ea7e26`. Read the saved Kubernetes trial files without modifying them.
+- Implemented all five scoring variants, verified-edge filtering, cycle-safe upstream/downstream traversal, evidence paths, starvation discounts, deterministic tie-breaking, multiple suspected causes and abstention. The default is anomaly + propagation. Live scoring requires fresh verified edges and captured baselines.
+- Added read-only on-demand investigation endpoints and a dashboard page with algorithm selection, candidate evidence, metric charts, Kubernetes events and highlighted paths. Snapshots are bounded and expire in memory. No background incident management, fault injection, LLM or healing was added.
+- Offline replay used 36 complete saved trials, including 30 fault trials and 6 controls. Python scores and ordering matched the original JavaScript engine across all five variants with zero comparison mismatches. The replay uses the original research topology and fallback behavior, not live TraceMesh evidence.
+- Fault-only replay results, in Top-1 / Top-3 / MRR order, were anomaly-only 83.3% / 100% / 0.9000, anomaly + propagation 86.7% / 100% / 0.9333, anomaly + temporal 73.3% / 100% / 0.8444, combined 76.7% / 100% / 0.8833, and evidence-aware 76.7% / 100% / 0.8556. These are dataset-specific results, with shared infrastructure and limited trials.
+- 53 backend tests and Ruff passed. 12 frontend tests, ESLint and production build passed. The build retains a chunk-size warning. PostgreSQL connectivity passed with migration 004 at head. The local database contained zero baseline summaries at the check.
+- Live RCA integration was not validated. Milestone 2B Kubernetes acceptance remains pending due to the previously documented infrastructure contention. Both clusters and the research checkout and results were left untouched.
+
+## Integration and frontend stabilization
+
+- Reproduced the Overview failure. Cluster-wide discovery attempted `list_deployment` and other namespaced client methods without the required `_for_all_namespaces` suffix. Namespace-scoped discovery worked. Corrected method selection and added a regression test. The updated API returned 22 workloads, 21 pods and available Metrics API data in the dev context.
+- Docker daemon was reachable. The backend used the dedicated dev kubeconfig and `kind-tracemesh-dev`; the host's default context pointed elsewhere. TLS verification was enabled. The CA expires in 2036 and the client certificate in 2027. Dev API readiness, node readiness and read-only pod-list permission passed. Earlier resource contention was documented previously; current samples did not establish a need for manual recovery.
+- Separated Kubernetes authentication, permission, TLS, timeout and connection errors. Kubernetes client retries are bounded. Added independent integration probes, actionable diagnostics, retry controls and last-success timestamps.
+- Inspected raw Jaeger traces. Idle application services had no recent traces, while `jaeger-all-in-one` exporter traffic dominated the trace sample. A normal gateway request produced a complete trace with pod UID attributes and parent-linked client/server spans. The updated topology API returned Gateway → Orders and Orders → Payments, three observations each. The default view excludes known observability infrastructure and offers an explicit inclusion toggle.
+- The topology canvas now uses a compact layout, fits observed paths, styles controls and supports a viewport-filling view. Isolated services remain inspectable. Dashboard styling, loading, stale-data and disconnected states were tightened.
+- Direct API checks covered overview/workloads, workload history and anomaly evidence, topology, RCA and settings integrations. Prometheus CPU and memory were available; HTTP series were unavailable. RCA returned insufficient baseline data, as the local baseline table was empty.
+- Backend: 57 tests passed. Frontend: 15 tests passed. Ruff, ESLint and production build passed. The build retains a chunk-size warning. The research replay still matched JavaScript scores and ordering with zero mismatches.
+- Browser access was denied by the saved browser security policy. Visual layout, browser console and browser network verification remain pending. Allow the local dashboard origin in the browser permission settings if visual verification is desired. No cluster or research-repository changes, commits or pushes were made.
+
+## Milestone 4 live validation attempt
+
+- Stopped before generating traffic or injecting faults. The Docker VM exposed 8 CPUs and 3.827 GiB memory and is shared with the research node. Pre-test `docker stats` showed dev at 354.33% CPU and research at 435.40% CPU. Dev cgroup CPU pressure averaged 42.49% some / 21.68% full over 10 seconds. Memory showed no OOM kills and host disk had 89 GiB free.
+- The dev Kubernetes API readiness check returned `ok`, the single node was Ready and the Gateway, Orders and Payments pods were each 1/1 Running with zero restarts. Read-only checks only. No traffic or fault operations were performed.
+- Severe CPU contention met the requested stop condition. Prometheus and Jaeger were reachable in the preceding stabilization pass but were not re-probed after contention was observed. No healthy baseline, new live anomaly, fault trial or RCA accuracy result was produced.
+- See LIVE_VALIDATION.md for the observations and required manual action. Resume only when more CPU headroom is available. The original research cluster was left unchanged. No commit or push.
+
+## Fresh-cluster validation preparation
+
+- Read-only Docker inspection found severe CPU pressure in the shared VM. The latest dev cgroup sample showed 67.05% CPU some and 35.63% full over 10 seconds. See [TEST_CLUSTER_REPORT.md](TEST_CLUSTER_REPORT.md).
+- Requested approval to temporarily stop only the dev container. No cluster was created or modified, and no traffic, fault experiments or live RCA evaluations were performed.
+- Prepared an independent instrumented demo application, test-only telemetry manifests, scoped Chaos Mesh manifests and installation/recovery instructions. YAML and Python syntax parsed offline. Live admission and runtime compatibility remain unverified.
+- [LIVE_VALIDATION.md](LIVE_VALIDATION.md) records unavailable evaluation metrics and the stop condition. Existing test results and research parity results remain historical until a fresh full run is safe.
+
+## Fresh-cluster healthy validation
+
+- With approval stopped the dev and research node containers, preserving their volumes. No active Jobs, CronJobs or chaos CRDs were identified before stopping. Both remain stopped. Restoration commands are in [TEST_CLUSTER_REPORT.md](TEST_CLUSTER_REPORT.md).
+- Created single-node `kind-tracemesh-test` and deployed the independent three-service application, Metrics Server, Prometheus and Jaeger. The test context is selected in TraceMesh.
+- Verified three workload UID mappings, two trace-derived edges and all three application scrape targets plus cAdvisor up. Fifteen history points matched direct Prometheus queries. Ten sampled Gateway traces contained all three services.
+- Completed 341 bounded requests with low pressure. Captured five sufficient metric baselines per workload from real telemetry. All three reported healthy and RCA returned no anomalies. See [LIVE_VALIDATION.md](LIVE_VALIDATION.md).
+- 57 backend and 15 frontend tests passed, as did Ruff, ESLint, build, PostgreSQL migration checks and research parity with zero mismatches. Browser verification remains pending. No Chaos Mesh installation or fault injection occurred. Separate installation approval was requested.
+
+## Chaos Mesh installation
+
+- With approval installed Chaos Mesh 2.8.10 exclusively in kind-tracemesh-test. The single controller and privileged daemon are Ready. Namespace filtering and mTLS remain enabled.
+- Verified app and telemetry health, 15 sufficient baselines and RCA no_anomalies. All six fault manifests passed server-side dry-run. No fault resources were created.
+- Prepared a 120-second, one-worker, 50% CPU StressChaos trial for one Payments pod. Separate execution approval requested. See [live validation](LIVE_VALIDATION.md).
+
+## Approved CPU trial
+
+- Completed one actual Payments CPU stress injection. The first setup attempt failed namespace selection before injection; read-only namespace RBAC was added to the test controller and cleanup completed.
+- Observed CPU near the 250m limit and throttling. Persistent detection occurred 111.6 seconds after Apply. All five algorithms ranked Payments first on the identical snapshot.
+- All 496 requests succeeded. The first healthy RCA snapshot arrived 258.9 seconds after deletion confirmation. Stored baselines remained unchanged and the read-only contamination guard rejected the incident window.
+- No other faults were executed. See [live validation](LIVE_VALIDATION.md) and [raw evidence](test-results/cpu-trial-live/).

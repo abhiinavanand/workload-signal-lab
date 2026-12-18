@@ -24,9 +24,8 @@ app = FastAPI(title="TraceMesh", lifespan=lifespan)
 
 @app.exception_handler(ApiException)
 async def kube_error(request, exc):
-    return JSONResponse(
-        status_code=502, content={"detail": f"Kubernetes API returned HTTP {exc.status}"}
-    )
+    detail = kube.error_details(exc)
+    return JSONResponse(status_code=detail["status"], content={"detail": detail})
 
 
 @app.get("/health")
@@ -57,9 +56,10 @@ class Selection(BaseModel):
 def connect(selection: Selection):
     if selection.context not in kube.contexts():
         raise HTTPException(404, "Unknown local context")
+    health = kube.probe(selection.context)
+    if health["state"] not in ("healthy", "limited"):
+        raise HTTPException(health.get("status", 503), health)
     try:
-        with kube.api_client(selection.context) as api:
-            kube.client.VersionApi(api).get_code(_request_timeout=kube.TIMEOUT)
         with Session.begin() as session:
             session.merge(Connection(context=selection.context))
             session.execute(
@@ -67,7 +67,7 @@ def connect(selection: Selection):
                 {"context": selection.context},
             )
     except Exception:
-        raise HTTPException(502, "Connection validation or database write failed") from None
+        raise HTTPException(503, "Could not save the cluster connection to PostgreSQL") from None
     return {"context": selection.context}
 
 
@@ -91,8 +91,9 @@ def discovery(namespace: str | None = None):
         return kube.discover(context, namespace)
     except ApiException:
         raise
-    except Exception:
-        raise HTTPException(502, "Cluster unavailable or context authentication failed") from None
+    except Exception as exc:
+        detail = kube.error_details(exc)
+        raise HTTPException(detail["status"], detail) from None
 
 
 @app.get("/permissions")
@@ -191,8 +192,9 @@ def workload_history(uid: str, namespace: str, range_seconds: int = 3600):
         raise HTTPException(409, "Select a cluster context first")
     try:
         discovery = kube.discover(context, namespace)
-    except Exception:
-        raise HTTPException(502, "Cluster discovery unavailable") from None
+    except Exception as exc:
+        detail = kube.error_details(exc)
+        raise HTTPException(detail["status"], detail) from None
     workload = next((w for w in discovery["workloads"] if w["uid"] == uid), None)
     if not workload:
         raise HTTPException(404, "Workload not found")
@@ -263,12 +265,12 @@ def disconnect_tracing():
 
 
 @app.get("/topology")
-def topology():
+def topology(include_infrastructure: bool = False):
     import time
 
     import httpx
 
-    from .tracing import build_graph, fetch_traces
+    from .tracing import INFRASTRUCTURE_SERVICES, build_graph, fetch_traces
 
     endpoint = tracing_endpoint()
     empty = {"nodes": [], "edges": [], "observed_traces": 0}
@@ -281,15 +283,44 @@ def topology():
         return {**empty, "state": "cluster_not_connected"}
     try:
         now = time.time()
-        traces, coverage = fetch_traces(endpoint, now)
+        traces, coverage = fetch_traces(
+            endpoint, now, exclude_infrastructure=not include_infrastructure
+        )
     except (httpx.HTTPError, ValueError, KeyError):
         return {**empty, "state": "tracing_unavailable"}
     try:
         discovery = kube.topology_inventory(context)
-    except Exception:
-        return {**empty, "state": "cluster_unavailable"}
+    except Exception as exc:
+        detail = kube.error_details(exc)
+        return {
+            **empty,
+            "state": "cluster_unavailable",
+            "diagnostic": detail["message"] + " " + detail["action"],
+        }
     result = build_graph(traces, discovery["workloads"], now)
+    if not include_infrastructure:
+        hidden = {
+            n["id"]
+            for n in result["nodes"]
+            if n["name"] in INFRASTRUCTURE_SERVICES
+            or n.get("namespace") in ("kube-system", "observability-dev")
+        }
+        result["nodes"] = [n for n in result["nodes"] if n["id"] not in hidden]
+        result["edges"] = [
+            e for e in result["edges"] if e["caller"] not in hidden and e["callee"] not in hidden
+        ]
     result["state"] = "available" if result["edges"] else "incomplete"
+    result["diagnostic"] = (
+        "No recent application traces in the 15-minute window. Send a request through an instrumented application."
+        if not result["observed_traces"]
+        else "No paired, verified application spans were observed in the 15-minute window."
+        if not result["edges"]
+        else None
+    )
+    if discovery["warnings"] and not result["edges"]:
+        result["diagnostic"] = (
+            "Kubernetes identity inventory is partial. Check read-only RBAC and retry."
+        )
     result["coverage"] = {**coverage, "discovery_warnings": discovery["warnings"]}
     workloads = {w["uid"]: w for w in discovery["workloads"]}
     for node in result["nodes"]:
@@ -314,8 +345,9 @@ def anomaly_workload(uid, namespace):
         raise HTTPException(409, "Select a cluster context first")
     try:
         inventory = kube.discover(context, namespace)
-    except Exception:
-        raise HTTPException(502, "Cluster discovery unavailable") from None
+    except Exception as exc:
+        detail = kube.error_details(exc)
+        raise HTTPException(detail["status"], detail) from None
     workload = next((w for w in inventory["workloads"] if w["uid"] == uid), None)
     if not workload:
         raise HTTPException(404, "Workload not found")
@@ -410,3 +442,100 @@ def capture_baselines(uid: str, namespace: str, capture: BaselineCapture):
                 )
             )
     return {"baselines": summaries}
+
+
+class InvestigationRequest(BaseModel):
+    namespace: str | None = None
+    algorithm: str = "anomaly_topology"
+
+
+@app.get("/rca/algorithms")
+def rca_algorithms():
+    from .rca import DEFAULT_METHOD, METHODS
+
+    return {
+        "default": DEFAULT_METHOD,
+        "algorithms": [
+            {"id": name, "weights": dict(zip(("A", "P", "T"), weights))}
+            for name, weights in METHODS.items()
+        ],
+    }
+
+
+def candidate_summary(candidate):
+    return {k: v for k, v in candidate.items() if k not in ("charts", "evidence")}
+
+
+@app.post("/rca/investigations")
+def run_investigation(request: InvestigationRequest):
+    from . import investigation, rca
+
+    if request.algorithm not in rca.METHODS:
+        raise HTTPException(400, "Unsupported RCA algorithm")
+    if request.namespace is not None and (
+        len(request.namespace) > 63 or not request.namespace.replace("-", "").isalnum()
+    ):
+        raise HTTPException(400, "Invalid namespace")
+    with Session() as session:
+        row = session.query(Connection).first()
+        context = row.context if row else None
+        if not context:
+            raise HTTPException(409, "Select a cluster context first")
+        from .db import BaselineSummary
+
+        baselines = {}
+        for b in session.query(BaselineSummary).filter_by(context=context).all():
+            baselines.setdefault(b.workload_uid, {})[b.metric] = b.summary
+    try:
+        result = investigation.run(
+            context,
+            request.namespace,
+            request.algorithm,
+            configured_prometheus(),
+            tracing_endpoint(),
+            baselines,
+        )
+    except investigation.ClusterUnavailable:
+        raise HTTPException(502, "Cluster discovery unavailable") from None
+    key = investigation.save_snapshot(result)
+    return {"id": key, **result, "candidates": [candidate_summary(c) for c in result["candidates"]]}
+
+
+def investigation_snapshot(key):
+    from .investigation import get_snapshot
+
+    result = get_snapshot(key)
+    if result is None:
+        raise HTTPException(404, "Investigation expired or not found")
+    return result
+
+
+@app.get("/rca/investigations/{key}/candidates")
+def investigation_candidates(key: str):
+    result = investigation_snapshot(key)
+    return {
+        "algorithm": result["algorithm"],
+        "candidates": [candidate_summary(c) for c in result["candidates"]],
+    }
+
+
+@app.get("/rca/investigations/{key}/candidates/{uid}")
+def investigation_evidence(key: str, uid: str):
+    result = investigation_snapshot(key)
+    candidate = next((c for c in result["candidates"] if c["uid"] == uid), None)
+    if candidate is None:
+        raise HTTPException(404, "Candidate not found")
+    return candidate
+
+
+@app.get("/integrations")
+def integration_health():
+    from . import integrations
+
+    with Session() as session:
+        row = session.query(Connection).first()
+        context = row.context if row else None
+    return {
+        "context": context,
+        "integrations": integrations.health(context, configured_prometheus(), tracing_endpoint()),
+    }

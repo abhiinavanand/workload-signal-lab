@@ -1,0 +1,19 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: demo-packet-loss
+  namespace: demo-app
+spec:
+  mode: one
+  duration: "45s"
+  selector:
+    namespaces: [demo-app]
+    labelSelectors: {app: orders}
+  action: loss
+  direction: to
+  target:
+    mode: all
+    selector:
+      namespaces: [demo-app]
+      labelSelectors: {app: payments}
+  loss: {loss: "5", correlation: "0"}

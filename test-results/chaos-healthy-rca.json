@@ -1,0 +1,94 @@
+{
+  "id": "265f2ab5-aa9a-4c22-a6ff-7cc8614a9f2e",
+  "algorithm": "anomaly_topology",
+  "requested_algorithm": "anomaly_topology",
+  "weights": {
+    "A": 0.625,
+    "P": 0.375,
+    "T": 0.0
+  },
+  "score_is_probability": false,
+  "candidates": [],
+  "components": [],
+  "suspected_roots": [],
+  "suspected_root": null,
+  "status": "no_anomalies",
+  "analysis_timestamp": 1797591968.4852328,
+  "window_seconds": 900,
+  "context": "kind-tracemesh-test",
+  "namespace": "demo-app",
+  "topology_state": "available",
+  "nodes": [
+    {
+      "uid": "b65df96c-ebc1-4318-9873-c9b19696721e",
+      "name": "chaos-controller-manager",
+      "namespace": "chaos-mesh"
+    },
+    {
+      "uid": "a45fee2d-ffc1-47b9-8e43-a9d58873cc20",
+      "name": "gateway",
+      "namespace": "demo-app"
+    },
+    {
+      "uid": "39779fbb-124f-4b40-bd47-d06c917073f4",
+      "name": "orders",
+      "namespace": "demo-app"
+    },
+    {
+      "uid": "0510d278-578c-4272-8f2f-82765e6aff45",
+      "name": "payments",
+      "namespace": "demo-app"
+    },
+    {
+      "uid": "f7fa0ace-09da-486c-a592-925317ad66e7",
+      "name": "coredns",
+      "namespace": "kube-system"
+    },
+    {
+      "uid": "5ffe2508-7aaa-4096-9318-de2ed2b78f73",
+      "name": "metrics-server",
+      "namespace": "kube-system"
+    },
+    {
+      "uid": "fdc9b323-08e2-45c2-8a7c-4896a449f32d",
+      "name": "local-path-provisioner",
+      "namespace": "local-path-storage"
+    },
+    {
+      "uid": "34a8b2f3-e4e5-4729-b15f-f114f18ceebf",
+      "name": "jaeger",
+      "namespace": "observability-test"
+    },
+    {
+      "uid": "c9d2467b-400e-48ec-88ab-9418f0641b48",
+      "name": "prometheus",
+      "namespace": "observability-test"
+    },
+    {
+      "uid": "a9560fda-ae2a-4502-bc49-885d5c7cc15d",
+      "name": "chaos-daemon",
+      "namespace": "chaos-mesh"
+    },
+    {
+      "uid": "bb594aec-9280-4361-85e0-140067d067b8",
+      "name": "kindnet",
+      "namespace": "kube-system"
+    },
+    {
+      "uid": "6b0e98aa-0399-43f9-9bd6-a9d21e2032af",
+      "name": "kube-proxy",
+      "namespace": "kube-system"
+    }
+  ],
+  "coverage": {
+    "discovered_workloads": 12,
+    "observed_workloads": 3,
+    "scoped_workloads": 3,
+    "verified_edges": 2,
+    "prometheus_configured": true
+  },
+  "limitations": [
+    "Scores are heuristics, not probabilities",
+    "Dependency paths are hypotheses, not proof of causation"
+  ]
+}
