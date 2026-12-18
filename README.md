@@ -1,0 +1,164 @@
+# TraceMesh
+
+Read-only Kubernetes discovery and resource monitoring foundation. The first milestone covers local kubeconfig contexts, workload ownership, pod status, warning events and Kubernetes Metrics API observations.
+
+## Compose
+
+Install Docker Compose and set KUBE_CONFIG_FILE to an absolute kubeconfig path. The file must reference certificates accessible inside the API container. Exec-based authentication plugins must also be installed in that container. A localhost cluster endpoint may be unreachable from Docker.
+
+```sh
+cp .env.example .env
+# Set KUBE_CONFIG_FILE in .env to your kubeconfig path
+docker compose up --build
+```
+
+Open http://127.0.0.1:5173 and select a context in Settings. Services bind to loopback. The database password is for local development only.
+
+## Local development
+
+Use Python 3.12, Node 22+, PostgreSQL 16 and a trusted kubeconfig. Start the database with `docker compose up -d db`, or configure DATABASE_URL for an existing database.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/pip install -e './backend[dev]'
+cd backend
+../.venv/bin/alembic upgrade head
+../.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+In another terminal from the project directory
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+The Vite server proxies /api to the local backend. API docs are at http://127.0.0.1:8000/docs. To use a different database, export DATABASE_URL before running migrations and the API.
+
+## Verification
+
+```sh
+cd backend
+../.venv/bin/pytest -q
+../.venv/bin/ruff check .
+cd ../frontend
+npm run build
+```
+
+## Access and limitations
+
+The server uses the selected local kubeconfig. Grant only get/list access to the relevant resources in core, apps and batch API groups. Metrics require list access to metrics.k8s.io pods. Cluster-wide discovery needs cluster-wide list permissions. Denied resource lists appear as partial discovery warnings. Namespace selection filters namespaced queries and is not a security boundary.
+
+No workload changes are performed. The API has no user authentication and must remain private. Do not expose it to untrusted networks. Kubernetes event messages may contain sensitive operational details. Only use trusted kubeconfig files, particularly when they use exec credential plugins.
+
+Metrics are current pod/container samples from metrics.k8s.io. Missing samples are displayed as unavailable. Prometheus, tracing, topology, RCA, incident processing and SSE are outside this milestone. In-cluster service-account authentication is available when the API runs in a pod. Remote credential upload is not implemented.
+
+## Dedicated development verification
+
+The independent example is in `examples/web-demo.yaml`. It runs unmodified nginx with two replicas and a Service. Use a dedicated kubeconfig to keep the research context unchanged.
+
+```sh
+mkdir -p .local
+kind create cluster --name tracemesh-dev --kubeconfig "$PWD/.local/dev-kubeconfig"
+kubectl --kubeconfig .local/dev-kubeconfig --context kind-tracemesh-dev apply -f examples/web-demo.yaml
+kubectl --kubeconfig .local/dev-kubeconfig --context kind-tracemesh-dev rollout status deployment/web -n ops-demo
+```
+
+For an existing dev cluster, skip creation. Install Kubernetes Metrics Server only if needed and authorized. The verified kind setup used Metrics Server v0.8.0 and the `--kubelet-insecure-tls` argument for local kind kubelet certificates. This disables kubelet certificate verification and must remain confined to the disposable dev cluster. Prefer valid kubelet certificates elsewhere.
+
+Start PostgreSQL on host port 55432 with `docker compose up -d db`. Run the local development commands above with `KUBECONFIG="$PWD/.local/dev-kubeconfig"` exported from the project root before changing into `backend`. Select kind-tracemesh-dev in Settings. Check actual measurements with
+
+```sh
+kubectl --kubeconfig .local/dev-kubeconfig --context kind-tracemesh-dev top pods -n ops-demo
+```
+
+The permission panel uses SelfSubjectAccessReview for the list operations used by discovery. Unknown means the review could not be completed. A namespace selection scopes namespaced checks and queries; cluster-scoped namespace and node lists still require separate permissions.
+
+The private demo GitHub repository is `abhiinavanand/ops-lens-demo`. No commits or pushes have been made. The existing local directory retains its original name.
+
+## Milestone 2A — Prometheus
+
+In Settings, enter the origin of an existing Prometheus server, then validate and save. The API connects from the backend host or container. Configure `PROMETHEUS_ALLOWED_HOSTS` as a comma-separated administrator-controlled list of permitted hostnames. Defaults are localhost, 127.0.0.1 and host.docker.internal. Only HTTP(S) origins without credentials, paths or query strings are accepted. Redirects are disabled. For Compose, localhost refers to the API container.
+
+Open a workload to view CPU, memory, request throughput, 5xx error ratio and mean request latency over 15 minutes, 1 hour, 6 hours or 24 hours. Historical values are queried from Prometheus on demand. PostgreSQL stores only the endpoint configuration. Current Kubernetes Metrics API samples remain available independently.
+
+Supported series use `namespace` and `pod` labels matching live Kubernetes pod ownership. Resource series are `container_cpu_usage_seconds_total` and `container_memory_working_set_bytes` with a `container` label. HTTP series are `http_requests_total` with an optional `status` label, and `http_request_duration_seconds_sum` / `_count`. Error ratios require status labels and nonzero traffic. Latency requires a nonzero count. Other label conventions require scrape relabeling. Historical queries cover currently discovered pods; deleted pods are not included. Counter rates use a five-minute window and handle resets through Prometheus `rate`. Samples older than 120 seconds at evaluation are excluded. Missing and nonfinite values remain unavailable.
+
+### Dedicated development setup
+
+`examples/prometheus-dev.yaml` provides a development-only Prometheus with kubelet cAdvisor scraping and an ephemeral TSDB. It requires a cluster administrator to approve its deployment and cluster-scoped read permissions. It disables kubelet certificate verification for kind and must never be used as a production configuration. It does not provide HTTP application instrumentation. For a fresh approved deployment in the dedicated cluster, use
+
+```sh
+kubectl --kubeconfig .local/dev-kubeconfig --context kind-tracemesh-dev apply -f examples/prometheus-dev.yaml
+kubectl --kubeconfig .local/dev-kubeconfig --context kind-tracemesh-dev -n observability-dev rollout status deployment/prometheus
+kubectl --kubeconfig .local/dev-kubeconfig --context kind-tracemesh-dev -n observability-dev port-forward svc/prometheus 9090:9090
+```
+
+For a locally running backend, configure `http://127.0.0.1:9090`. A containerized backend needs a reachable address and an allowlisted host. Check the Prometheus query API directly for `container_memory_working_set_bytes{namespace="ops-demo"}` and `rate(container_cpu_usage_seconds_total{namespace="ops-demo"}[5m])`. nginx in the example does not expose HTTP metrics, so HTTP charts may be empty.
+
+Run `alembic upgrade head` after updating the backend. Tests run with `pytest`, `ruff check .`, `npm test` and `npm run build` as described above.
+
+### Verified development instance
+
+Prometheus is deployed in `kind-tracemesh-dev` under `observability-dev`. Its `kubelet-cadvisor` target was up and both resource series were verified against the TraceMesh API at the same timestamp. The running local port-forward uses 127.0.0.1:9090. Restart the port-forward with the command above if it stops.
+
+The nginx demo has no HTTP metric instrumentation. To populate HTTP charts, scrape application metrics with `namespace` and `pod` labels, `http_requests_total` with a `status` label, and `http_request_duration_seconds_sum` and `_count` in seconds. The dev manifest currently scrapes only cAdvisor. See IMPLEMENTATION_PROGRESS.md for measured results and limitations.
+
+## Milestone 2B — tracing and topology
+
+Configure a Jaeger Query API origin in Settings. The backend uses the same administrator-controlled hostname allowlist as Prometheus. The topology page queries up to 20 traces per service for the last 15 minutes, capped at 50 services. It maps Kubernetes workloads only when the trace carries a matching live pod UID and, when supplied, namespace. Matching service names alone are insufficient.
+
+Client/server parent-child spans provide directed edges. An unpaired client with an explicit peer attribute can produce an unresolved external/peer edge with weaker, labelled evidence. Missing parents and stale spans are excluded. Counts represent sampled observations, and latency represents observed span duration. The graph is incomplete whenever tracing or identity coverage is incomplete. Kubernetes and Prometheus monitoring operate independently.
+
+### Boutique development setup
+
+The dev example uses the upstream Online Boutique release manifest and supported `ENABLE_TRACING`, `COLLECTOR_SERVICE_ADDR` and `OTEL_SERVICE_NAME` settings. The preparation script adds Kubernetes identity attributes through the downward API. It omits the load generator and uses ClusterIP services. The Jaeger example includes an OpenTelemetry Collector filter for exporter self-spans. Both are development-only, with bounded resources and in-memory trace storage.
+
+With a healthy dedicated cluster and adequate capacity, obtain the upstream release and render it as follows from the project root
+
+```sh
+git clone --depth 1 https://github.com/GoogleCloudPlatform/microservices-demo.git .local/online-boutique
+.venv/bin/python examples/prepare-boutique.py .local/online-boutique/release/kubernetes-manifests.yaml > .local/boutique-dev.yaml
+kubectl --kubeconfig .local/dev-kubeconfig --context kind-tracemesh-dev apply -f examples/jaeger-dev.yaml
+kubectl --kubeconfig .local/dev-kubeconfig --context kind-tracemesh-dev apply -f .local/boutique-dev.yaml
+kubectl --kubeconfig .local/dev-kubeconfig --context kind-tracemesh-dev -n boutique-dev port-forward svc/jaeger 16686:16686
+```
+
+The local checkout used commit `fd0795a`. Use the matching upstream revision for reproducibility. Configure `http://127.0.0.1:16686` for a local backend. Where port-forward streams fail, `examples/jaeger-service-proxy.py` is a loopback-only development bridge exposing read-only Jaeger query routes via the dedicated Kubernetes service proxy. Run it from the project root and configure port 16687. It uses the selected dev kubeconfig, which must have service proxy permission.
+
+The local host also runs the original research cluster. The Boutique rollout exceeded practical local capacity and remains incomplete. See IMPLEMENTATION_PROGRESS.md before retrying. Do not restart or alter the research cluster to recover the dev cluster without separate approval.
+
+### Lightweight tracing verification
+
+The independent HTTP chain in `examples/http-chain` uses Flask and standard OpenTelemetry Flask/Requests instrumentation with W3C Trace Context. Its application calls are Gateway → Orders → Payments. TraceMesh has no special middleware in these services.
+
+For a normal kind setup, build `trace-demo-http:dev` from the Dockerfile, load it into the dedicated kind cluster, and adapt the deployment image and command to use the built image. The current generated development manifests instead use `python:3.12-slim` and install requirements at startup. If the node cannot reach PyPI, `render.py --preloaded` mounts a read-only, node-local dependency directory at `/var/local/trace-demo/deps`. This mode is specific to the prepared ARM64 dev node and requires administrator setup. Do not use hostPath in production.
+
+```sh
+.venv/bin/python examples/http-chain/render.py > examples/http-chain/deployment.yaml
+kubectl --kubeconfig .local/dev-kubeconfig --context kind-tracemesh-dev -n trace-demo create configmap http-chain --from-file=examples/http-chain/app.py --from-file=examples/http-chain/requirements.txt --dry-run=client -o yaml | kubectl --kubeconfig .local/dev-kubeconfig --context kind-tracemesh-dev apply --validate=false -f -
+kubectl --kubeconfig .local/dev-kubeconfig --context kind-tracemesh-dev apply --validate=false -f examples/http-chain/deployment.yaml
+```
+
+Create the namespace first if needed. The preloaded variant used for this host is `deployment-preloaded.yaml`. Build ARM64 CPython 3.12 compatible wheels with `pip download --only-binary=:all: --platform manylinux_2_28_aarch64 --platform manylinux2014_aarch64 --python-version 312 --implementation cp --abi cp312`, unpack them into the node directory above, and apply the preloaded manifest. This requires access to the dedicated kind node container.
+
+For a standalone propagation check, install the chain requirements in `.local/chain-venv`, obtain the official Jaeger 1.68.0 Darwin ARM64 binary under `.local/jaeger-1.68.0-darwin-arm64`, and run `.venv/bin/python examples/http-chain/verify-local.py`. This starts and stops local processes, queries real Jaeger traces and prints span parent IDs and discovered edges. Local processes have no Kubernetes identities, so this check cannot validate workload mapping.
+
+## Milestone 3 — statistical anomaly detection
+
+Workload details compare fresh Prometheus observations against explicitly captured, workload-specific healthy baselines. Kubernetes lifecycle failures can alert immediately, even without a numeric baseline. Missing telemetry, stale samples and insufficient baselines are displayed separately.
+
+The statistical rules are ported from the research harness's `anomalyDetector.js` and `baselineManager.js`. They use sample standard deviation, metric-specific standard-deviation floors and meaningful deltas, directional Z-scores, and bounded severity. Throughput detects changes in both directions. Numeric alerts require consecutive distinct timestamped observations of the same metric. No default baseline is substituted for missing data.
+
+### Baselines and evidence
+
+Open a workload and confirm that the entire preceding hour was healthy before selecting **Capture healthy baseline**. This explicitly saves statistical summaries in PostgreSQL, scoped by cluster context, workload UID and metric. Raw Prometheus samples are never stored. Captures with current strong lifecycle failures or observations anomalous against an existing baseline are rejected. Initial capture relies on the operator's healthy-window attestation. Missing or insufficient metrics are not saved. Baselines remain frozen between explicit captures.
+
+- `GET /workloads/{uid}/anomalies?namespace=...` returns metric evidence, units, baseline, Z-score, severity, streak, timestamps and lifecycle signals.
+- `POST /workloads/{uid}/baselines?namespace=...` accepts `{"healthy_window_confirmed":true,"range_seconds":3600}`. Supported windows are 900, 3600, 21600 and 86400 seconds.
+- Configure `ANOMALY_Z_THRESHOLD`, `ANOMALY_MIN_SAMPLES`, `ANOMALY_CONSECUTIVE`, `ANOMALY_MAX_AGE` and `ANOMALY_MAX_GAP` on the backend. Optional JSON objects `ANOMALY_FLOORS` and `ANOMALY_DELTAS` override per-metric defaults in research units.
+
+Prometheus supplies CPU, memory and, when instrumented, HTTP metrics. CPU throttling, restart counts and availability have statistical rules but no historical baseline source in the current live integration. Current Kubernetes failure reasons provide immediate categorical evidence. Persistence uses distinct Prometheus scrape timestamps, deduplicating repeated range evaluations. Source queries apply their existing freshness filters. HTTP metrics require supported request counters and duration histograms.
+
+Run `alembic upgrade head` before starting the updated API. Milestone 3's deterministic tests and database smoke test are offline verification. Live Kubernetes monitoring and Milestone 2B acceptance remain pending until infrastructure is stable. No RCA ranking, agents or remediation are implemented.
