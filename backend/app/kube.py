@@ -7,6 +7,9 @@ from kubernetes.client.exceptions import ApiException
 
 
 def contexts():
+    from .db import settings
+    if settings.kube_in_cluster_only:
+        return in_cluster_context()
     try:
         entries, _ = config.list_kube_config_contexts()
         return [entry["name"] for entry in entries] + in_cluster_context()
@@ -23,6 +26,9 @@ def in_cluster_context():
 
 
 def api_client(context):
+    from .db import settings
+    if settings.kube_in_cluster_only and context != "in-cluster":
+        raise ValueError("Only the in-cluster context is permitted")
     configuration = client.Configuration()
     if context == "in-cluster" and in_cluster_context():
         config.load_incluster_config(client_configuration=configuration)
@@ -36,6 +42,21 @@ def api_client(context):
 
 
 TIMEOUT = (3, 10)
+
+
+def bounded_list(fn, **kwargs):
+    items = []
+    token = None
+    for _ in range(10):
+        options = {**kwargs, "limit": 500}
+        if token:
+            options["_continue"] = token
+        page = fn(**options)
+        items.extend(page.items)
+        token = getattr(getattr(page, "metadata", None), "_continue", None)
+        if not token:
+            return items, False
+    return items, True
 
 
 def owner_map(objects):
@@ -59,6 +80,12 @@ def workload_owner(pod, replicas, workloads):
 
 
 def discover(context, namespace=None):
+    from .db import settings
+
+    scope = settings.kube_monitor_namespace
+    if scope and namespace and namespace != scope:
+        raise ValueError("Namespace is outside the configured monitoring scope")
+    namespace = scope or namespace
     with api_client(context) as api:
         core, apps, batch = client.CoreV1Api(api), client.AppsV1Api(api), client.BatchV1Api(api)
         warnings = []
@@ -75,15 +102,18 @@ def discover(context, namespace=None):
                 kwargs = {"_request_timeout": TIMEOUT}
                 if namespace and namespaced:
                     kwargs["namespace"] = namespace
-                return fn(**kwargs).items
+                items, truncated = bounded_list(fn, **kwargs)
+                if truncated:
+                    warnings.append(f"{method}: inventory limited to 5000 objects")
+                return items
             except ApiException as exc:
                 if exc.status == 401:
                     raise
                 warnings.append(f"{method}: Kubernetes returned HTTP {exc.status}")
                 return []
 
-        namespaces = listing(core, "namespace", False)
-        nodes = listing(core, "node", False)
+        namespaces = [] if scope else listing(core, "namespace", False)
+        nodes = [] if scope else listing(core, "node", False)
         groups = [
             ("Deployment", listing(apps, "deployment")),
             ("StatefulSet", listing(apps, "stateful_set")),
@@ -189,7 +219,8 @@ def discover(context, namespace=None):
         for p in pod_rows:
             p["usage"] = metrics.get((p["namespace"], p["name"]))
         return {
-            "namespaces": [n.metadata.name for n in namespaces],
+            "cluster_uid": next((n.metadata.uid for n in namespaces if n.metadata.name == "kube-system"), None),
+            "namespaces": [scope] if scope else [n.metadata.name for n in namespaces],
             "node_count": len(nodes),
             "workloads": result,
             "pods": pod_rows,
@@ -223,6 +254,11 @@ def topology_inventory(context):
 
     from urllib3.exceptions import HTTPError
 
+    from .db import settings
+
+    if settings.kube_monitor_namespace:
+        inventory = discover(context, settings.kube_monitor_namespace)
+        return {"workloads": inventory["workloads"], "warnings": inventory["warnings"]}
     warnings = []
     with api_client(context) as api:
         core, apps, batch = client.CoreV1Api(api), client.AppsV1Api(api), client.BatchV1Api(api)
@@ -239,7 +275,8 @@ def topology_inventory(context):
         def fetch(group):
             kind, fn = group
             try:
-                return kind, fn(_request_timeout=(5, 30)).items
+                items, truncated = bounded_list(fn, _request_timeout=(5, 30))
+                return kind, (items, truncated)
             except (ApiException, HTTPError, OSError):
                 return kind, None
 
@@ -248,6 +285,9 @@ def topology_inventory(context):
         for kind, items in results.items():
             if items is None:
                 warnings.append(f"{kind} inventory unavailable")
+            elif items[1]:
+                warnings.append(f"{kind} inventory limited to 5000 objects")
+        results = {kind: value[0] if value else None for kind, value in results.items()}
         workloads = []
         objects = {}
         for kind in ("Deployment", "StatefulSet", "DaemonSet", "Job", "CronJob"):
@@ -392,7 +432,12 @@ def probe(context):
         return {"state": "not_configured", "message": "Select a Kubernetes context in Settings."}
     try:
         with api_client(context) as api:
-            client.CoreV1Api(api).list_namespace(limit=1, _request_timeout=(3, 6))
+            from .db import settings
+            core = client.CoreV1Api(api)
+            if settings.kube_monitor_namespace:
+                core.list_namespaced_pod(settings.kube_monitor_namespace, limit=1, _request_timeout=(3, 6))
+            else:
+                core.list_namespace(limit=1, _request_timeout=(3, 6))
         return {"state": "healthy", "message": "Kubernetes API is reachable."}
     except Exception as exc:
         details = error_details(exc)

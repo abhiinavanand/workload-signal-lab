@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 import networkx as nx
 
+from .credentials import integration_headers
 from .prometheus import validate_endpoint
 
 
@@ -18,7 +19,7 @@ def tags(items):
 def jaeger_get(endpoint, path, params=None):
     endpoint = validate_endpoint(endpoint)
     with httpx.Client(timeout=35, follow_redirects=False, trust_env=False) as client:
-        response = client.get(endpoint + path, params=params)
+        response = client.get(endpoint + path, params=params, headers=integration_headers(endpoint, "jaeger"))
         response.raise_for_status()
         body = response.json()
     if body.get("errors"):
@@ -102,9 +103,9 @@ def build_graph(traces, workloads, now=None, window=900):
             name = process.get("serviceName")
             if not name:
                 continue
-            uid = attrs.get("k8s.pod.uid")
+            uid = attrs.get("k8s.pod.uid") or attrs.get("k8s_pod_uid")
             workload = pods.get(uid)
-            namespace = attrs.get("k8s.namespace.name")
+            namespace = attrs.get("k8s.namespace.name") or attrs.get("k8s_namespace_name")
             if workload and namespace and workload["namespace"] != namespace:
                 workload = None
             if workload:

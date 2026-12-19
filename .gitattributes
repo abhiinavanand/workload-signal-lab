@@ -1,0 +1,2 @@
+# Raw experimental evidence is preserved locally and excluded from source archives.
+test-results/** export-ignore

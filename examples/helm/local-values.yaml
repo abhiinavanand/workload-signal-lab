@@ -1,0 +1,16 @@
+# Local kind demonstration only. Build and load the images first.
+image:
+  api: tracemesh-api:0.1.0
+  ui: tracemesh-ui:0.1.0
+  pullPolicy: Never
+environment: development
+security:
+  existingSecret: tracemesh-secrets
+  trustedHosts: "localhost,127.0.0.1"
+  cookieSecure: false
+  autoConnectInCluster: true
+postgresql:
+  enabled: true
+  storage: 1Gi
+ingress:
+  enabled: false

@@ -1,32 +1,86 @@
+name: ${COMPOSE_PROJECT_NAME:-tracemesh-release}
 services:
   db:
-    image: postgres:16
+    image: postgres:16.9-alpine3.21@sha256:36e8aabaa6fa6037537cff64011fa45a200fe2ba202141b9aca48cff3df7ad42
     environment:
       POSTGRES_USER: tracemesh
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tracemesh}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
       POSTGRES_DB: tracemesh
-    ports: ["127.0.0.1:55432:5432"]
-    volumes: ["db:/var/lib/postgresql/data"]
+    volumes:
+      - db:/var/lib/postgresql/data
+    networks: [database]
     healthcheck:
-      test: ["CMD-SHELL","pg_isready -U tracemesh"]
-      interval: 3s
+      test: ["CMD-SHELL", "pg_isready -U tracemesh -d tracemesh"]
+      interval: 5s
+      timeout: 3s
       retries: 20
+    restart: unless-stopped
+  migrate:
+    image: tracemesh-api:0.1.0
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://tracemesh:${POSTGRES_PASSWORD}@db:5432/tracemesh}
+    networks: [database]
+    depends_on:
+      db: {condition: service_healthy}
+    restart: "no"
+    read_only: true
+    tmpfs: [/tmp]
   api:
+    image: tracemesh-api:0.1.0
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg://tracemesh:${POSTGRES_PASSWORD:-tracemesh}@db:5432/tracemesh
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://tracemesh:${POSTGRES_PASSWORD}@db:5432/tracemesh}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      SESSION_SECRET: ${SESSION_SECRET:?Generate a session secret}
+      BOOTSTRAP_TOKEN: ${BOOTSTRAP_TOKEN:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:-localhost,127.0.0.1}
       KUBECONFIG: /kube/config
+      KUBE_MONITOR_NAMESPACE: ${KUBE_MONITOR_NAMESPACE:-}
+      PROMETHEUS_ENDPOINT: ${PROMETHEUS_ENDPOINT:-}
+      JAEGER_ENDPOINT: ${JAEGER_ENDPOINT:-}
+      MONITORING_DEFAULT_INTERVAL: ${MONITORING_DEFAULT_INTERVAL:-15}
+      PROMETHEUS_ALLOWED_HOSTS: ${PROMETHEUS_ALLOWED_HOSTS:-localhost,127.0.0.1,host.docker.internal}
+      INTEGRATION_ALLOWED_ORIGINS: ${INTEGRATION_ALLOWED_ORIGINS:-}
+      PROMETHEUS_CREDENTIAL_ORIGIN: ${PROMETHEUS_CREDENTIAL_ORIGIN:-}
+      JAEGER_CREDENTIAL_ORIGIN: ${JAEGER_CREDENTIAL_ORIGIN:-}
+      PROMETHEUS_BEARER_TOKEN: ${PROMETHEUS_BEARER_TOKEN:-}
+      JAEGER_BEARER_TOKEN: ${JAEGER_BEARER_TOKEN:-}
+      NOTIFICATION_DESTINATIONS: ${NOTIFICATION_DESTINATIONS:-{}}
+      NOTIFICATION_ALLOWED_HOSTS: ${NOTIFICATION_ALLOWED_HOSTS:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      DASHBOARD_URL: ${DASHBOARD_URL:-}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
     volumes:
-      - ${KUBE_CONFIG_FILE:-${HOME}/.kube/config}:/kube/config:ro
-    ports: ["127.0.0.1:8000:8000"]
+      - ${KUBE_CONFIG_FILE:?Set an absolute trusted kubeconfig path}:/kube/config:ro
+    networks: [application, database]
     depends_on:
-      db:
-        condition: service_healthy
+      migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    stop_grace_period: 180s
   ui:
+    image: tracemesh-ui:0.1.0
     build: ./frontend
-    environment:
-      API_PROXY_TARGET: http://api:8000
-    ports: ["127.0.0.1:5173:5173"]
-    depends_on: [api]
+    ports: ["127.0.0.1:${DASHBOARD_PORT:-8080}:8080"]
+    networks: [application]
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+networks:
+  application: {}
+  database: {internal: true}
 volumes:
-  db:
+  db: {}

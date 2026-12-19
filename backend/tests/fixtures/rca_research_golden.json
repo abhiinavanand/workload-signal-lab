@@ -1,0 +1,480 @@
+{
+  "frames": [
+    {
+      "timestamp": "2025-01-01T00:00:00Z",
+      "services": {
+        "alpha": {
+          "cpuMillicores": 20,
+          "memoryMb": 50,
+          "latencyMs": 10,
+          "errorRate": 0,
+          "throughputRps": 20,
+          "availability": 1,
+          "restarts": 0,
+          "cpuThrottledRatio": 0
+        },
+        "beta": {
+          "cpuMillicores": 20,
+          "memoryMb": 50,
+          "latencyMs": 10,
+          "errorRate": 0,
+          "throughputRps": 20,
+          "availability": 1,
+          "restarts": 0,
+          "cpuThrottledRatio": 0
+        },
+        "gamma": {
+          "cpuMillicores": 20,
+          "memoryMb": 50,
+          "latencyMs": 10,
+          "errorRate": 0,
+          "throughputRps": 20,
+          "availability": 1,
+          "restarts": 0,
+          "cpuThrottledRatio": 0
+        }
+      },
+      "events": []
+    },
+    {
+      "timestamp": "2025-01-01T00:00:01Z",
+      "services": {
+        "alpha": {
+          "cpuMillicores": 20,
+          "memoryMb": 50,
+          "latencyMs": 10,
+          "errorRate": 0,
+          "throughputRps": 20,
+          "availability": 1,
+          "restarts": 0,
+          "cpuThrottledRatio": 0
+        },
+        "beta": {
+          "cpuMillicores": 20,
+          "memoryMb": 50,
+          "latencyMs": 10,
+          "errorRate": 0,
+          "throughputRps": 20,
+          "availability": 1,
+          "restarts": 0,
+          "cpuThrottledRatio": 0
+        },
+        "gamma": {
+          "cpuMillicores": 250,
+          "memoryMb": 50,
+          "latencyMs": 10,
+          "errorRate": 0,
+          "throughputRps": 20,
+          "availability": 1,
+          "restarts": 0,
+          "cpuThrottledRatio": 0
+        }
+      },
+      "events": []
+    },
+    {
+      "timestamp": "2025-01-01T00:00:02Z",
+      "services": {
+        "alpha": {
+          "cpuMillicores": 20,
+          "memoryMb": 50,
+          "latencyMs": 10,
+          "errorRate": 0,
+          "throughputRps": 20,
+          "availability": 1,
+          "restarts": 0,
+          "cpuThrottledRatio": 0
+        },
+        "beta": {
+          "cpuMillicores": 20,
+          "memoryMb": 50,
+          "latencyMs": 500,
+          "errorRate": 0,
+          "throughputRps": 20,
+          "availability": 1,
+          "restarts": 0,
+          "cpuThrottledRatio": 0
+        },
+        "gamma": {
+          "cpuMillicores": 250,
+          "memoryMb": 50,
+          "latencyMs": 10,
+          "errorRate": 0,
+          "throughputRps": 20,
+          "availability": 1,
+          "restarts": 0,
+          "cpuThrottledRatio": 0
+        }
+      },
+      "events": []
+    },
+    {
+      "timestamp": "2025-01-01T00:00:03Z",
+      "services": {
+        "alpha": {
+          "cpuMillicores": 20,
+          "memoryMb": 50,
+          "latencyMs": 10,
+          "errorRate": 0.9,
+          "throughputRps": 20,
+          "availability": 1,
+          "restarts": 0,
+          "cpuThrottledRatio": 0
+        },
+        "beta": {
+          "cpuMillicores": 20,
+          "memoryMb": 50,
+          "latencyMs": 500,
+          "errorRate": 0,
+          "throughputRps": 20,
+          "availability": 1,
+          "restarts": 0,
+          "cpuThrottledRatio": 0
+        },
+        "gamma": {
+          "cpuMillicores": 250,
+          "memoryMb": 50,
+          "latencyMs": 10,
+          "errorRate": 0,
+          "throughputRps": 20,
+          "availability": 1,
+          "restarts": 0,
+          "cpuThrottledRatio": 0
+        }
+      },
+      "events": []
+    }
+  ],
+  "baseline": {
+    "services": {
+      "alpha": {
+        "cpuMillicores": {
+          "mean": 20,
+          "std": 1
+        },
+        "memoryMb": {
+          "mean": 50,
+          "std": 1
+        },
+        "latencyMs": {
+          "mean": 10,
+          "std": 1
+        },
+        "errorRate": {
+          "mean": 0,
+          "std": 1
+        },
+        "throughputRps": {
+          "mean": 20,
+          "std": 1
+        },
+        "availability": {
+          "mean": 1,
+          "std": 1
+        },
+        "restarts": {
+          "mean": 0,
+          "std": 1
+        },
+        "cpuThrottledRatio": {
+          "mean": 0,
+          "std": 1
+        }
+      },
+      "beta": {
+        "cpuMillicores": {
+          "mean": 20,
+          "std": 1
+        },
+        "memoryMb": {
+          "mean": 50,
+          "std": 1
+        },
+        "latencyMs": {
+          "mean": 10,
+          "std": 1
+        },
+        "errorRate": {
+          "mean": 0,
+          "std": 1
+        },
+        "throughputRps": {
+          "mean": 20,
+          "std": 1
+        },
+        "availability": {
+          "mean": 1,
+          "std": 1
+        },
+        "restarts": {
+          "mean": 0,
+          "std": 1
+        },
+        "cpuThrottledRatio": {
+          "mean": 0,
+          "std": 1
+        }
+      },
+      "gamma": {
+        "cpuMillicores": {
+          "mean": 20,
+          "std": 1
+        },
+        "memoryMb": {
+          "mean": 50,
+          "std": 1
+        },
+        "latencyMs": {
+          "mean": 10,
+          "std": 1
+        },
+        "errorRate": {
+          "mean": 0,
+          "std": 1
+        },
+        "throughputRps": {
+          "mean": 20,
+          "std": 1
+        },
+        "availability": {
+          "mean": 1,
+          "std": 1
+        },
+        "restarts": {
+          "mean": 0,
+          "std": 1
+        },
+        "cpuThrottledRatio": {
+          "mean": 0,
+          "std": 1
+        }
+      }
+    }
+  },
+  "topology": {
+    "deployments": [
+      {
+        "name": "alpha"
+      },
+      {
+        "name": "beta"
+      },
+      {
+        "name": "gamma"
+      }
+    ],
+    "inferredDependencies": [
+      {
+        "source": "alpha",
+        "target": "beta"
+      },
+      {
+        "source": "beta",
+        "target": "gamma"
+      }
+    ]
+  },
+  "expected": {
+    "anomaly_only": {
+      "scores": {
+        "alpha": {
+          "total": 0,
+          "anomalyScore": 0,
+          "propagationScore": 0,
+          "temporalScore": 0,
+          "metricsScore": 0,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "unknown"
+        },
+        "beta": {
+          "total": 1,
+          "anomalyScore": 1,
+          "propagationScore": 0,
+          "temporalScore": 0,
+          "metricsScore": 1,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "latency_degradation"
+        },
+        "gamma": {
+          "total": 1,
+          "anomalyScore": 1,
+          "propagationScore": 0.5,
+          "temporalScore": 1,
+          "metricsScore": 1,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "cpu_saturation"
+        }
+      },
+      "order": [
+        "gamma",
+        "beta",
+        "alpha"
+      ]
+    },
+    "anomaly_topology": {
+      "scores": {
+        "alpha": {
+          "total": 0,
+          "anomalyScore": 0,
+          "propagationScore": 0,
+          "temporalScore": 0,
+          "metricsScore": 0,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "unknown"
+        },
+        "beta": {
+          "total": 0.625,
+          "anomalyScore": 1,
+          "propagationScore": 0,
+          "temporalScore": 0,
+          "metricsScore": 1,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "latency_degradation"
+        },
+        "gamma": {
+          "total": 0.8125,
+          "anomalyScore": 1,
+          "propagationScore": 0.5,
+          "temporalScore": 1,
+          "metricsScore": 1,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "cpu_saturation"
+        }
+      },
+      "order": [
+        "gamma",
+        "beta",
+        "alpha"
+      ]
+    },
+    "anomaly_temporal": {
+      "scores": {
+        "alpha": {
+          "total": 0,
+          "anomalyScore": 0,
+          "propagationScore": 0,
+          "temporalScore": 0,
+          "metricsScore": 0,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "unknown"
+        },
+        "beta": {
+          "total": 0.7143,
+          "anomalyScore": 1,
+          "propagationScore": 0,
+          "temporalScore": 0,
+          "metricsScore": 1,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "latency_degradation"
+        },
+        "gamma": {
+          "total": 1,
+          "anomalyScore": 1,
+          "propagationScore": 0.5,
+          "temporalScore": 1,
+          "metricsScore": 1,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "cpu_saturation"
+        }
+      },
+      "order": [
+        "gamma",
+        "beta",
+        "alpha"
+      ]
+    },
+    "topology_aware": {
+      "scores": {
+        "alpha": {
+          "total": 0,
+          "anomalyScore": 0,
+          "propagationScore": 0,
+          "temporalScore": 0,
+          "metricsScore": 0,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "unknown"
+        },
+        "beta": {
+          "total": 0.5,
+          "anomalyScore": 1,
+          "propagationScore": 0,
+          "temporalScore": 0,
+          "metricsScore": 1,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "latency_degradation"
+        },
+        "gamma": {
+          "total": 0.85,
+          "anomalyScore": 1,
+          "propagationScore": 0.5,
+          "temporalScore": 1,
+          "metricsScore": 1,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "cpu_saturation"
+        }
+      },
+      "order": [
+        "gamma",
+        "beta",
+        "alpha"
+      ]
+    },
+    "evidence_topology_aware": {
+      "scores": {
+        "alpha": {
+          "total": 0,
+          "anomalyScore": 0,
+          "rawAnomalyScore": 0,
+          "propagationScore": 0,
+          "temporalScore": 0,
+          "evidenceRole": "healthy",
+          "metricsScore": 0,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "unknown"
+        },
+        "beta": {
+          "total": 0.36,
+          "anomalyScore": 0.72,
+          "rawAnomalyScore": 1,
+          "propagationScore": 0,
+          "temporalScore": 0,
+          "evidenceRole": "dependency_induced_symptom",
+          "metricsScore": 1,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "latency_degradation"
+        },
+        "gamma": {
+          "total": 0.85,
+          "anomalyScore": 1,
+          "rawAnomalyScore": 1,
+          "propagationScore": 0.5,
+          "temporalScore": 1,
+          "evidenceRole": "intrinsic_fault_candidate",
+          "metricsScore": 1,
+          "logsScore": 0,
+          "eventsScore": 0,
+          "inferredFaultType": "cpu_saturation"
+        }
+      },
+      "order": [
+        "gamma",
+        "beta",
+        "alpha"
+      ]
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import {apiFetch} from './lib/api'
 import {useState} from 'react'
 import {useMutation, useQuery} from '@tanstack/react-query'
 import {Background, Controls, MarkerType, ReactFlow, type Edge, type Node} from '@xyflow/react'
@@ -18,7 +19,7 @@ type Investigation = {id:string; algorithm:string; requested_algorithm:string; s
  coverage:{observed_workloads:number; discovered_workloads:number; verified_edges:number}}
 
 async function call<T>(path:string, options?:RequestInit):Promise<T>{
- const r=await fetch('/api'+path,options)
+ const r=await apiFetch('/api'+path,options)
  if(!r.ok){const b=await r.json().catch(()=>({}));throw new Error(typeof b.detail==='string'?b.detail:'Request failed')}
  return r.json()
 }

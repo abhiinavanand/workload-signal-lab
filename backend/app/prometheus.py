@@ -4,7 +4,6 @@ import json
 import math
 import re
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import urlsplit
 
 import httpx
 
@@ -21,30 +20,20 @@ SERIES = {
 
 
 def validate_endpoint(value: str) -> str:
-    parsed = urlsplit(value)
-    allowed = {h.strip().lower() for h in settings.prometheus_allowed_hosts.split(",") if h.strip()}
-    if (
-        parsed.scheme not in ("http", "https")
-        or not parsed.hostname
-        or parsed.hostname.lower() not in allowed
-        or parsed.username
-        or parsed.password
-        or parsed.query
-        or parsed.fragment
-        or parsed.path not in ("", "/")
-    ):
-        raise ValueError("Use an HTTP(S) origin on the configured Prometheus host allowlist")
-    try:
-        _ = parsed.port
-    except ValueError:
-        raise ValueError("Invalid port") from None
-    return value.rstrip("/")
+    from .credentials import validate_origin
+    origin = validate_origin(value, settings.prometheus_allowed_hosts)
+    allowed = {v.strip().rstrip("/") for v in settings.integration_allowed_origins.split(",") if v.strip()}
+    if allowed and origin not in allowed:
+        raise ValueError("Integration origin is not approved by the operator")
+    return origin
 
 
 def request(endpoint: str, path: str, params=None):
     endpoint = validate_endpoint(endpoint)
     with httpx.Client(timeout=8, follow_redirects=False, trust_env=False) as client:
-        response = client.get(endpoint + path, params=params)
+        from .credentials import integration_headers
+        response = client.get(endpoint + path, params=params,
+                              headers=integration_headers(endpoint, "prometheus"))
         response.raise_for_status()
         body = response.json()
     if body.get("status") != "success":
@@ -52,15 +41,19 @@ def request(endpoint: str, path: str, params=None):
     return body["data"]
 
 
-def instant(endpoint, expression):
-    return request(endpoint, "/api/v1/query", {"query": expression})["result"]
+def instant(endpoint, expression, at=None):
+    params = {"query": expression}
+    if at is not None:
+        params["time"] = at
+    return request(endpoint, "/api/v1/query", params)["result"]
 
 
 def discover(endpoint):
     def check(item):
         key, (metric, _) = item
         # Count only series with labels that can be mapped to a workload.
-        values = instant(endpoint, f'count({metric}{{namespace!="",pod!=""}})')
+        values = instant(endpoint, f'count({metric}{{{settings.prometheus_namespace_label}!="",'
+                         f'{settings.prometheus_pod_label}!=""}})')
         return key, bool(values)
 
     with ThreadPoolExecutor(max_workers=5) as pool:
@@ -72,7 +65,8 @@ def expressions(namespace: str, pods: list[str]):
         return {}
     # Kubernetes names are restricted, but escape regex and PromQL strings anyway.
     pattern = "|".join(re.escape(p) for p in pods)
-    labels = f"namespace={json.dumps(namespace)},pod=~{json.dumps(pattern)}"
+    labels = (f"{settings.prometheus_namespace_label}={json.dumps(namespace)},"
+              f"{settings.prometheus_pod_label}=~{json.dumps(pattern)}")
 
     def metric(name, extra=""):
         return f"{name}{{{labels}{extra}}}"
@@ -140,7 +134,8 @@ def anomaly_history(endpoint, namespace, pods, seconds, now):
     if not pods:
         return metrics
     pattern = "|".join(re.escape(p) for p in pods)
-    labels = f"namespace={json.dumps(namespace)},pod=~{json.dumps(pattern)}"
+    labels = (f"{settings.prometheus_namespace_label}={json.dumps(namespace)},"
+              f"{settings.prometheus_pod_label}=~{json.dumps(pattern)}")
     names = {
         "cpu": ("container_cpu_usage_seconds_total", ',container!="",container!="POD"'),
         "memory": ("container_memory_working_set_bytes", ',container!="",container!="POD"'),
@@ -186,3 +181,14 @@ def anomaly_history(endpoint, namespace, pods, seconds, now):
     with ThreadPoolExecutor(max_workers=5) as pool:
         list(pool.map(attach, names.items()))
     return metrics
+
+
+def detection_history(endpoint, namespace, pods, seconds, now):
+    from . import anomalies, prometheus_batch
+    profile = anomalies.profile_config()
+    if (not profile["experimental"] and not settings.anomaly_extended_metrics
+            and settings.prometheus_namespace_label == "namespace"
+            and settings.prometheus_pod_label == "pod"):
+        return anomaly_history(endpoint, namespace, pods, seconds, now)
+    return prometheus_batch.collect(endpoint, namespace, {"workload": pods}, seconds, now,
+                                    profile["rate_seconds"], settings.anomaly_extended_metrics)["workload"]

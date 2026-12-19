@@ -47,3 +47,34 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 @media(max-width:850px){.integration-grid{grid-template-columns:1fr}.integration-item{padding:4px 0 4px 10px}}
 @media(max-width:700px){aside{width:58px;padding:12px 5px}aside h2{font-size:0;margin:8px 8px 24px}aside button{font-size:0;padding:8px;justify-content:center}main{padding:12px}header{align-items:flex-start;flex-wrap:wrap}}
 .exit-fullscreen{position:absolute;right:12px;top:12px;z-index:60}
+.health-badge{display:inline-block;border-radius:12px;padding:3px 9px;font-size:12px;border:1px solid #435147;white-space:nowrap}
+.health-badge.good{color:#a1d6b1;background:#26372c}.health-badge.bad{color:#f1a094;background:#392725}
+.health-badge.warn,.saturation{color:#e4bd78}.health-badge.muted{color:#acb5ad}
+td small{display:block;margin-top:3px}.settings-grid{display:grid;gap:12px;max-width:540px}
+.settings-grid label{display:grid;gap:5px;color:#bac7bd}.settings-grid button{justify-self:start}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#b9c9bd}
+EOF
+cd frontend && npm run build.setup-banner{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wizard progress{width:100%;height:7px;accent-color:#87c89f;margin:12px 0}
+.step-list,.coverage-list,.wizard-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.step-list [aria-current=step]{color:#a1d6b1;border-color:#527760;background:#26372c}
+.wizard-actions{justify-content:space-between;border-top:1px solid #354037;padding-top:14px}
+.wizard label,.metric-card label{display:inline-flex;gap:8px;align-items:center;margin:5px}
+.coverage-list>div{display:grid;gap:4px;align-content:start;min-width:130px;flex:1}
+.metric-card{margin:8px 0}.metric-card small{letter-spacing:0}
+@media(max-width:700px){
+ .shell{display:block}aside{width:100%;padding:8px;border-right:0;border-bottom:1px solid #303632;
+ display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+ aside h2{font-size:17px;margin:4px 8px;width:100%}
+ aside button{width:auto;font-size:12px;padding:6px 8px;min-height:32px;margin:0}
+ aside button svg{width:14px;height:14px}.setup-banner{align-items:flex-start;flex-wrap:wrap}
+ .wizard label,.metric-card label{max-width:100%;flex-wrap:wrap}
+ input,select{max-width:100%}.section-heading{flex-wrap:wrap}
+}
+.skip-link{position:absolute;left:8px;top:-60px;background:#263b30;color:#fff;padding:8px;z-index:100}
+.skip-link:focus{top:8px}
+@media(max-width:700px){aside nav{display:flex;flex-wrap:wrap;gap:4px}}
+
+.auth-page { max-width: 32rem; margin: 8vh auto; padding: 1rem; }
+.account-menu { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.app-version{margin-top:18px;color:#85938a;letter-spacing:.03em}

@@ -1,0 +1,19 @@
+# Proposal only. Requires separate approval before creation.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: StressChaos
+metadata:
+  name: independent-catalog-cpu
+  namespace: independent-demo
+spec:
+  mode: one
+  duration: "120s"
+  selector:
+    namespaces: [independent-demo]
+    labelSelectors:
+      app.kubernetes.io/instance: independent
+      app.kubernetes.io/component: productcatalogservice
+  containerNames: [productcatalogservice]
+  stressors:
+    cpu:
+      workers: 1
+      load: 50

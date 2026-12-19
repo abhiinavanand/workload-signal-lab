@@ -1,0 +1,9 @@
+job_name: independent-otel
+static_configs:
+  - targets: [independent-otel.independent-demo.svc.cluster.local:9464]
+honor_labels: true
+metric_relabel_configs:
+  - source_labels: [k8s_namespace_name]
+    target_label: namespace
+  - source_labels: [k8s_pod_name]
+    target_label: pod

@@ -1,0 +1,4 @@
+{{- if ne (int .Values.replicaCount) 1 }}{{ fail "Only one API replica is supported" }}{{ end -}}
+{{- if and .Values.ingress.enabled (or (not .Values.ingress.tlsSecret) (eq .Values.security.forwardedAllowIps "127.0.0.1") (not .Values.security.cookieSecure)) }}{{ fail "TLS ingress requires tlsSecret, secure cookies and trusted frontend proxy IP ranges" }}{{ end -}}
+{{- if not .Values.security.existingSecret }}{{ fail "An existing Secret is required" }}{{ end -}}
+{{- if ne .Values.monitoring.profile "conservative" }}{{ fail "The release chart supports the conservative profile only" }}{{ end -}}

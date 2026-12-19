@@ -101,3 +101,58 @@ Chaos Mesh confirmed recovery at TimeUp. The first recorded `no_anomalies` snaps
 All 15 stored baseline summaries were unchanged. A read-only invocation of the existing baseline preparation guard on actual historical Prometheus observations rejected replacement with `Incident-like observations prevent replacing cpuMillicores baseline`. No baseline values, thresholds or weights were changed.
 
 Raw observations, event timestamps, rankings, pressure, traffic, baseline comparisons and evaluation are in [CPU trial evidence](test-results/cpu-trial-live/). The unsuccessful setup attempt is retained in [separate evidence](test-results/cpu-trial/). No other fault was executed.
+
+## Milestone 5 · Continuous monitoring control
+
+The dedicated `kind-tracemesh-test` context was verified. Both original node containers remained stopped. Gateway, Orders and Payments were Ready with zero restarts. Prometheus and Jaeger were reachable. The existing StressChaos resource reported `AllRecovered=True`, `AllInjected=False` and desired phase Stop. No fault was injected for this milestone.
+
+The updated local API ran on port 8002 and the frontend development server on 5175. Browser access to 5175 was declined. Visual acceptance and starting monitoring through the interface remain pending. Monitoring was started and resumed through the API instead.
+
+A bounded healthy control sent 145 successful Gateway requests at no more than one per second. Four distinct recorded monitoring cycles between 14:19:10 and 14:19:54 UTC reported `no_anomalies`, three healthy workloads, two verified edges, and zero incidents. All 15 existing baseline summaries were sufficient. The recorded pressure samples showed CPU some up to 0.35%, memory full up to 0.09%, and I/O full 0%. The three workload UIDs were mapped from Kubernetes discovery.
+
+The backend was restarted with monitoring enabled. The persisted enabled setting survived, a new cycle completed, and the incident list remained accessible with zero records. PostgreSQL lock exclusion and incident history persistence were also tested using deterministic fixtures in a disposable database. Live incident creation, ranking, recovery and post-restart history require the separately approved CPU trial.
+
+Evidence is in [recorded cycles](test-results/m5-monitor-cycles.jsonl), [healthy traffic](test-results/m5-healthy-control.jsonl), [before restart](test-results/m5-before-restart.json), [after restart](test-results/m5-after-restart.json) and [SSE sample](test-results/m5-sse-sample.txt). The SSE sample contains all six snapshot event types. No fault ground truth was supplied to TraceMesh.
+
+A separate approval was requested for the repeat CPU trial targeting one Payments pod, one worker, 50% load, 120 seconds and a 250m limit. The trial has not been executed.
+
+## Milestone 5 · Approved automatic incident CPU trial
+
+The [raw evidence](test-results/m5-cpu-acceptance/) contains the approved manifest, preflight, Chaos Mesh events, monitoring cycles, direct Prometheus queries, traffic, pressure, SSE events and persisted incident history. [Summary](test-results/m5-cpu-acceptance/summary.json) contains the calculated timings.
+
+### Preflight and safety
+
+The selected context was `kind-tracemesh-test`. All three application pods, Prometheus, Jaeger and Chaos Mesh were Ready. The Payments CPU limit was 250m. Fifteen baselines were sufficient, continuous monitoring was enabled, and no active incidents existed. The previous stopped StressChaos was recorded and removed before creating the approved trial. No other fault was run.
+
+Docker Desktop had stopped before the trial. Starting it automatically restarted both original node containers. They were promptly stopped again without changing their configuration or removing data. Both were confirmed stopped before injection and after validation. The test cluster and its local database and port forwards were restored. The node restart caused one restart of each application pod before preflight.
+
+### Automatic lifecycle
+
+| Event | UTC, 2026-12-18 |
+| --- | --- |
+| Chaos Mesh Apply | 15:29:11 |
+| First qualifying CPU source sample | 15:30:14.845 |
+| First completed pending-anomaly cycle | 15:30:32.996 |
+| Last qualifying source sample at confirmation | 15:31:01.856 |
+| Incident detected and Investigating recorded | 15:31:18.837 |
+| First ranking persisted | 15:31:18.837 |
+| Incident and ranking received over SSE | 15:31:20.855 |
+| Chaos Mesh Recover | 15:31:11 |
+| Recovery detected | 15:48:38.013 |
+| Incident resolved | 15:49:08.916 |
+
+Incident `c7d1ffe5-022e-4f64-a9ba-3f7913c540ec` ranked Payments first. Its initial persistent CPU evidence was 101.36 mCPU, Z=6.29 and three consecutive observations. Repeated observations retained one incident ID. The final history contained nine evidence observations, ten ranking entries and all five lifecycle transitions. SSE carried workload, anomaly, incident, ranking and recovery updates.
+
+The RCA execution timestamp is represented by the persisted Investigating transition and first ranking timestamp. The implementation stamps these with the cycle start time, so execution duration is not independently measured. The first SSE receipt is a separate observed time.
+
+Detection took 127.8 seconds from Apply, 16.2 seconds longer than the previous 111.6-second trial. The first qualifying source sample appeared 63.8 seconds after Apply. The qualifying source samples spanned 47.0 seconds, and the last sample preceded the recorded detection time by 17.0 seconds. That final interval includes scrape/query alignment and monitoring scheduling. Collection and execution completed before the first SSE receipt at 129.9 seconds.
+
+Direct one-minute Prometheus rates reached 0.25003 CPU cores and a throttled-period ratio of 1.0 for Payments. All 592 bounded Gateway requests returned HTTP 200. Sampled CPU pressure peaked at 22.68% some and 0% full; memory full was 0% and I/O full peaked at 0.18%. Nonfinite HTTP rate/latency samples were retained as source evidence and excluded from numeric ranges.
+
+### Recovery and limitations
+
+There was an 833.7-second gap across monitoring, traffic and pressure recordings between 15:33:44 and 15:47:38. The cause was not established. After the gap, stale telemetry left the incident Ongoing until fresh healthy evidence arrived. The reported 1,047.0 seconds from fault recovery to incident recovery detection includes this gap and cannot be treated as application recovery latency. Three healthy observations resolved the incident 30.9 seconds after recovery detection. Missing/stale recovery behavior also passed deterministic tests.
+
+All 15 baseline summaries retained the same hash. A read-only baseline preparation against the real one-hour Prometheus window rejected replacement with `Incident-like observations prevent replacing cpuMillicores baseline`. No baseline values, thresholds, windows, persistence settings or weights changed.
+
+After resolution the local backend was restarted. The same resolved incident, five transitions, nine observations and ten rankings remained accessible. A fresh SSE connection returned all event types. The recorder stopped on the expected API disconnect during this restart. Browser access remains denied, so visual acceptance is pending. No manual RCA endpoint was invoked.

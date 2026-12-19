@@ -1,5 +1,12 @@
 .venv/
 .env
+.env.*
+!.env.example
+*.kubeconfig
+*.pem
+*.key
+*.dump
+*.tgz
 __pycache__/
 *.egg-info/
 .pytest_cache/
@@ -13,3 +20,5 @@ dist/
 .tracemesh-test.kubeconfig
 
 .DS_Store
+
+build/

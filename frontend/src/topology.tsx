@@ -1,3 +1,4 @@
+import {apiFetch} from './lib/api'
 import {useEffect, useMemo, useState} from 'react'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ReactFlow, ReactFlowProvider, useReactFlow, Background, Controls, MarkerType, type Node, type Edge} from '@xyflow/react'
@@ -5,6 +6,7 @@ import '@xyflow/react/dist/style.css'
 import {Button} from './components/ui/button'
 import {WorkloadHistory} from './prometheus'
 import {errorMessage} from './integrations'
+import {displayState, type MonitoringHook} from './monitoring'
 
 type Pod = {name:string; ready:number; restarts:number; usage:{name:string;usage:{cpu:string;memory:string}}[]|null}
 type ServiceNode = {id:string; name:string; namespace:string|null; kind:string; identity:string; x:number; y:number; available?:number; desired?:number; restarts?:number; pods?:Pod[]}
@@ -12,7 +14,7 @@ type Link = {caller:string; callee:string; count:number; first_observed:number; 
 type TopologyData = {state:string; nodes:ServiceNode[]; edges:Link[]; observed_traces:number; window_seconds?:number; diagnostic?:string|null; coverage?:{services_queried:number;services_available:number;trace_limit_per_service:number;infrastructure_services_excluded?:number;discovery_warnings:string[]}}
 type TraceHealth = {endpoint:string|null; state:string; services:string[]}
 async function call<T>(path:string, options?:RequestInit):Promise<T>{
- const r=await fetch('/api'+path,options)
+ const r=await apiFetch('/api'+path,options)
  if(!r.ok){const body=await r.json().catch(()=>({}));throw new Error(errorMessage(body.detail))}
  return r.json()
 }
@@ -39,12 +41,13 @@ function compactPositions(nodes:ServiceNode[], links:Link[]){
   incoming.set(e.callee,(incoming.get(e.callee)||0)+1)
   outgoing.get(e.caller)!.push(e.callee)
  }
+ const hasIncoming=new Set(links.filter(e=>ids.has(e.caller)&&ids.has(e.callee)).map(e=>e.callee))
  const sorted=nodes.map(n=>n.id).sort()
  const queue=sorted.filter(id=>incoming.get(id)===0)
  const levels=new Map<string,number>(queue.map(id=>[id,0]))
  const visited=new Set<string>()
- while(queue.length){
-  const id=queue.shift()!; if(visited.has(id))continue
+ for(let index=0;index<queue.length;index++){
+  const id=queue[index]; if(visited.has(id))continue
   visited.add(id)
   for(const next of outgoing.get(id)||[]){
    levels.set(next,Math.max(levels.get(next)||0,(levels.get(id)||0)+1))
@@ -55,11 +58,11 @@ function compactPositions(nodes:ServiceNode[], links:Link[]){
  // Cycles remain visible in a compact column.
  for(const id of sorted)if(!visited.has(id))levels.set(id,0)
  const groups=new Map<number,string[]>()
- for(const id of sorted){const level=levels.get(id)||0;groups.set(level,[...(groups.get(level)||[]),id])}
+ for(const id of sorted){const level=levels.get(id)||0;const group=groups.get(level)||[];group.push(id);groups.set(level,group)}
  const positions=new Map<string,{x:number;y:number}>()
  for(const [level,group] of groups)group.forEach((id,i)=>{
   // Pack isolated nodes into a small grid.
-  if(!outgoing.get(id)?.length&&!links.some(e=>e.callee===id)){
+  if(!outgoing.get(id)?.length&&!hasIncoming.has(id)){
    positions.set(id,{x:(i%3)*225,y:Math.floor(i/3)*90+Math.max(1,...groups.keys())*110+110})
   }else positions.set(id,{x:level*235,y:i*95})
  })
@@ -72,7 +75,7 @@ function FitGraph({signature}:{signature:string}){
  return null
 }
 
-export function Topology(){
+export function Topology({monitor}:{monitor?:MonitoringHook}){
  const [namespace,setNamespace]=useState(''),[selected,setSelected]=useState<string|null>(null)
  const [infrastructure,setInfrastructure]=useState(false),[expanded,setExpanded]=useState(false)
  useEffect(()=>{
@@ -92,15 +95,22 @@ export function Topology(){
   const linked=new Set(links.flatMap(e=>[e.caller,e.callee]))
   const visible=(d?.nodes||[]).filter(n=>included.has(n.id)&&(!links.length||linked.has(n.id)))
   const positions=compactPositions(visible,links)
-  const nodes:Node[]=visible.map(n=>({
+  const open=(monitor?.data?.incidents||[]).filter(i=>i.status!=='Resolved')
+  const nodes:Node[]=visible.map(n=>{
+   const state=displayState(monitor?.data?.monitoring.snapshot[n.id],monitor?.data?.monitoring)
+   const root=open.some(i=>i.payload.root===n.id)
+   const affected=open.some(i=>i.payload.members.includes(n.id))
+   return ({
    id:n.id,position:positions.get(n.id)||{x:0,y:0},selected:n.id===selected,
-   data:{label:<div><strong>{n.name}</strong><div>{n.namespace||'Unresolved'} · {n.identity==='unverified'?'Unverified':n.desired&&n.available===n.desired?'Healthy':'Check status'}</div></div>},
-   style:{background:'#202923',color:'#e5e9e6',border:'1px solid '+(n.identity==='unverified'?'#796d51':'#526b59'),borderRadius:7,width:175,fontSize:12}
-  }))
+   data:{label:<div><strong>{n.name}</strong><div>{n.namespace||'Unresolved'} · {root?'Probable cause':affected?'Affected':state!=='Unknown'?state:n.identity==='unverified'?'Unverified':'Telemetry unknown'}</div></div>},
+   style:{background:'#202923',color:'#e5e9e6',border:'2px solid '+(root?'#d38b7e':affected?'#c5aa73':n.identity==='unverified'?'#796d51':'#526b59'),borderRadius:7,width:175,fontSize:12}
+  })})
+  const paths=open.flatMap(i=>i.payload.candidates.flatMap(c=>c.paths||[]))
+  const onPath=(a:string,b:string)=>paths.some(p=>p.some((v,index)=>v===a&&p[index+1]===b))
   const edges:Edge[]=links.map(e=>({id:e.caller+'-'+e.callee,source:e.caller,target:e.callee,
-   markerEnd:{type:MarkerType.ArrowClosed,color:'#86b998'},style:{stroke:'#86b998'}}))
+   markerEnd:{type:MarkerType.ArrowClosed,color:'#86b998'},style:{stroke:onPath(e.caller,e.callee)?'#c5aa73':'#86b998'}}))
   return {nodes,edges}
- },[d,namespace,selected])
+ },[d,namespace,selected,monitor?.data])
  const isolated=(d?.nodes||[]).filter(n=>(!namespace||n.namespace===namespace)&&
   !graph.nodes.some(v=>v.id===n.id))
  const node=d?.nodes.find(n=>n.id===selected)
@@ -124,7 +134,7 @@ export function Topology(){
  {graph.edges.length>0&&<Button onClick={()=>setExpanded(!expanded)}>{expanded?'Exit fullscreen':'Fullscreen'}</Button>}</div>
  {graph.edges.length>0?<div className={expanded?'flow flow-expanded':'flow'} role="region" aria-label="Interactive service graph">
  {expanded&&<Button className="exit-fullscreen" onClick={()=>setExpanded(false)}>Exit fullscreen</Button>}
- <ReactFlowProvider><ReactFlow nodes={graph.nodes} edges={graph.edges} fitView fitViewOptions={{padding:0.2,maxZoom:1.15}}
+ <ReactFlowProvider><ReactFlow nodes={graph.nodes} edges={graph.edges} onlyRenderVisibleElements fitView fitViewOptions={{padding:0.2,maxZoom:1.15}}
  minZoom={0.15} onNodeClick={(_,n)=>setSelected(n.id)} nodesDraggable={false}>
  <FitGraph signature={signature}/><Background color="#354039"/><Controls showInteractive={false}/>
  </ReactFlow></ReactFlowProvider></div>:<div className="empty-panel">

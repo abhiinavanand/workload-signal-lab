@@ -1,4 +1,11 @@
+.env*
+*.kubeconfig
+**/*kubeconfig*
 __pycache__
+**/__pycache__
 *.egg-info
+build
 .pytest_cache
-.env
+.ruff_cache
+tests
+*.log

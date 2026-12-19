@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import httpx
 
-from . import anomalies, kube, prometheus, rca, tracing
+from . import anomalies, kube, prometheus, prometheus_batch, rca, tracing
 
 WINDOW = 900
 MAX_WORKLOADS = 30
@@ -42,9 +42,10 @@ def get_snapshot(key):
         return entry[1]
 
 
-def run(context, namespace, method, prom_endpoint, jaeger_endpoint, baselines, now=None):
-    now = time.time() if now is None else now
-    policy = anomalies.configured_policy()
+def prepare(context, jaeger_endpoint, now, prom_endpoint, cached=False):
+    if cached:
+        from .collection_cache import monitoring_cache
+        return monitoring_cache.prepare(context, jaeger_endpoint, now, prom_endpoint)
     try:
         inventory = kube.discover(context)
     except Exception as exc:
@@ -67,10 +68,26 @@ def run(context, namespace, method, prom_endpoint, jaeger_endpoint, baselines, n
                 limitations.append("Trace coverage is partial")
         except (httpx.HTTPError, ValueError, KeyError):
             topology_state = "unavailable"
+            limitations.append("Jaeger is unavailable")
     graph = rca.verified_graph(topology, now, WINDOW)
     if graph.number_of_edges() == 0:
         limitations.append("No fresh verified trace edges; anomaly-only fallback")
         topology_state = "incomplete" if topology_state == "available" else topology_state
+    return inventory, graph, limitations, topology_state
+
+
+def run(context, namespace, method, prom_endpoint, jaeger_endpoint, baselines, now=None,
+        include_observations=False, prepared=None, metric_cache=None):
+    now = time.time() if now is None else now
+    policy = anomalies.configured_policy()
+    profile = anomalies.profile_config()
+    from .db import settings
+    if (profile["experimental"] or settings.anomaly_extended_metrics) and metric_cache is None:
+        metric_cache = {}
+    inventory, graph, limitations, topology_state = prepared or prepare(
+        context, jaeger_endpoint, now, prom_endpoint)
+    limitations = list(limitations)
+    workloads = inventory["workloads"]
     # Query the requested scope and its observed dependency context only.
     relevant = {w["uid"] for w in workloads if not namespace or w["namespace"] == namespace}
     if namespace:
@@ -88,12 +105,23 @@ def run(context, namespace, method, prom_endpoint, jaeger_endpoint, baselines, n
         )
     events = inventory.get("events", [])
 
+    if metric_cache is not None and prom_endpoint:
+        missing = {}
+        for w in selected:
+            if w["uid"] not in metric_cache and w["pods"]:
+                missing.setdefault(w["namespace"], {})[w["uid"]] = [p["name"] for p in w["pods"]]
+        for ns, pods in missing.items():
+            metric_cache.update(prometheus_batch.collect(
+                prom_endpoint, ns, pods, WINDOW, int(now), profile["rate_seconds"],
+                settings.anomaly_extended_metrics))
+
     def collect(w):
         uid = w["uid"]
         metrics = (
-            prometheus.anomaly_history(
+            (metric_cache[uid] if metric_cache is not None and uid in metric_cache else
+             prometheus.anomaly_history(
                 prom_endpoint, w["namespace"], [p["name"] for p in w["pods"]], WINDOW, int(now)
-            )
+             ))
             if prom_endpoint and w["pods"]
             else {}
         )
@@ -116,6 +144,11 @@ def run(context, namespace, method, prom_endpoint, jaeger_endpoint, baselines, n
         evidence = anomalies.detect(series, baselines.get(uid, {}), now, signals, policy)
         obs = rca.observation(evidence)
         obs["events"] = related
+        states = [m.get("state") for m in metrics.values()]
+        obs["telemetry_state"] = ("not_configured" if not prom_endpoint else
+            "unavailable" if "error" in states and "available" not in states else
+            "partial" if "error" in states else
+            "available" if "available" in states else "missing")
         obs["charts"] = series
         return uid, obs
 
@@ -165,6 +198,10 @@ def run(context, namespace, method, prom_endpoint, jaeger_endpoint, baselines, n
             else "insufficient_evidence"
         )
     return {
+        **({"observations": {uid: o["evidence"] for uid, o in observations.items()},
+            "verified_edges": list(graph.edges()),
+            "telemetry_states": {uid: o["telemetry_state"] for uid, o in observations.items()},
+            "suspected_roots": result["suspected_roots"]} if include_observations else {}),
         **result,
         "analysis_timestamp": now,
         "window_seconds": WINDOW,

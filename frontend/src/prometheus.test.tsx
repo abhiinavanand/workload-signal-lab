@@ -2,7 +2,7 @@ import {render, screen, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query'
 import {afterEach, expect, test, vi} from 'vitest'
-import {PrometheusSettings, WorkloadHistory} from './prometheus'
+import {PrometheusSettings, WorkloadHistory, WorkloadTelemetry} from './prometheus'
 
 afterEach(()=>vi.unstubAllGlobals())
 function mount(component:React.ReactNode){
@@ -29,4 +29,15 @@ test('validates and saves endpoint',async()=>{
  await user.click(screen.getByRole('button',{name:'Validate and save'}))
  await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/prometheus',expect.objectContaining({method:'PUT'})))
  expect(await screen.findByText(/cpu: available/)).toBeInTheDocument()
+})
+
+test('distinguishes zero supplemental metrics from unavailable telemetry',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,json:async()=>({metrics:{
+  grpc_throughput:{state:'available',value:0,unit:'requests/s',source:'prometheus',evaluated_at:100},
+  grpc_latency:{state:'unavailable',value:null,source:'prometheus'}
+ }})})))
+ mount(<WorkloadTelemetry uid="u" namespace="demo"/>)
+ expect(await screen.findByText('0.000 requests/s')).toBeInTheDocument()
+ expect(screen.getByText('Unavailable')).toBeInTheDocument()
+ expect(screen.getByText(/Query evaluated/)).toBeInTheDocument()
 })

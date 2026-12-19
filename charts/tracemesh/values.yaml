@@ -1,0 +1,63 @@
+nameOverride: ""
+image:
+  api: ghcr.io/abhiinavanand/tracemesh-api:0.1.0
+  ui: ghcr.io/abhiinavanand/tracemesh-ui:0.1.0
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+# One API replica is supported.
+replicaCount: 1
+environment: production
+security:
+  existingSecret: tracemesh-secrets
+  trustedHosts: tracemesh.example.com
+  cookieSecure: true
+  # Exact trusted frontend pod CIDR(s) for forwarded headers. Set before TLS ingress.
+  forwardedAllowIps: "127.0.0.1"
+  # Optional restricted monitoring scope. Empty grants cluster-wide read access.
+  monitorNamespace: ""
+  autoConnectInCluster: true
+  # Optional Secret containing ca.crt for PostgreSQL sslrootcert.
+  databaseCaSecret: ""
+  apiPodContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+  uiPodContext: {runAsNonRoot: true, runAsUser: 101, fsGroup: 101, seccompProfile: {type: RuntimeDefault}}
+  containerContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+integrations:
+  allowedHosts: "prometheus.monitoring.svc,jaeger-query.observability.svc"
+  allowedOrigins: "http://prometheus.monitoring.svc:9090,http://jaeger-query.observability.svc:16686"
+  prometheusEndpoint: ""
+  jaegerEndpoint: ""
+  prometheusOrigin: ""
+  jaegerOrigin: ""
+monitoring:
+  interval: 15
+  profile: conservative
+notifications:
+  allowedHosts: ""
+  smtpHost: ""
+  smtpPort: 587
+  smtpFrom: ""
+  smtpUsername: ""
+postgresql:
+  enabled: false
+  image: postgres:16.9-alpine3.21@sha256:36e8aabaa6fa6037537cff64011fa45a200fe2ba202141b9aca48cff3df7ad42
+  storage: 5Gi
+  storageClass: ""
+  existingClaim: ""
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: "1", memory: 512Mi}
+resources:
+  api:
+    requests: {cpu: 100m, memory: 192Mi}
+    limits: {cpu: "1", memory: 768Mi}
+  ui:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {cpu: 250m, memory: 128Mi}
+ingress:
+  enabled: false
+  className: ""
+  host: tracemesh.example.com
+  tlsSecret: ""
+  annotations: {}
+networkPolicy:
+  enabled: true

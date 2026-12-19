@@ -1,3 +1,4 @@
+import {apiFetch} from './lib/api'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
 import {Button} from './components/ui/button'
 
@@ -16,7 +17,7 @@ export function errorMessage(detail:unknown):string{
 export function IntegrationStatus(){
  const qc=useQueryClient()
  const health=useQuery({queryKey:['integrations'],queryFn:async()=>{
-  const r=await fetch('/api/integrations')
+  const r=await apiFetch('/api/integrations')
   if(!r.ok){const b=await r.json().catch(()=>({}));throw new Error(errorMessage(b.detail))}
   return r.json() as Promise<Health>
  },retry:false,refetchInterval:60000})

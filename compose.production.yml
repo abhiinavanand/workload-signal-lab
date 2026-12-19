@@ -1,0 +1,22 @@
+# Overlay for an externally managed TLS PostgreSQL and an HTTPS reverse proxy.
+# Requires Docker Compose v2 with !reset support.
+services:
+  db:
+    profiles: ["local-demo-db"]
+  migrate:
+    depends_on: !reset {}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set a verified TLS PostgreSQL URL}
+    volumes:
+      - ${DATABASE_CA_FILE:?Set an absolute CA file path}:/etc/tracemesh/ca/ca.crt:ro
+  api:
+    environment:
+      ENVIRONMENT: production
+      COOKIE_SECURE: "true"
+      DATABASE_URL: ${DATABASE_URL:?Set a verified TLS PostgreSQL URL}
+      TRUSTED_HOSTS: ${DASHBOARD_HOST:?Set the HTTPS dashboard hostname}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:?Set trusted proxy addresses}
+      INTEGRATION_ALLOWED_ORIGINS: ${INTEGRATION_ALLOWED_ORIGINS:?Set exact approved origins}
+      DASHBOARD_URL: https://${DASHBOARD_HOST}
+    volumes:
+      - ${DATABASE_CA_FILE:?Set an absolute CA file path}:/etc/tracemesh/ca/ca.crt:ro

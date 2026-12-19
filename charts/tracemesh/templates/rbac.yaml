@@ -1,0 +1,64 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "tm.full" . }}-reader
+automountServiceAccountToken: true
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: {{ if .Values.security.monitorNamespace }}Role{{ else }}ClusterRole{{ end }}
+metadata:
+  name: {{ include "tm.full" . }}-reader
+  {{- if .Values.security.monitorNamespace }}
+  namespace: {{ .Values.security.monitorNamespace }}
+  {{- end }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "events"{{ if not .Values.security.monitorNamespace }}, "namespaces", "nodes"{{ end }}]
+    verbs: ["list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+    verbs: ["list"]
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["list"]
+  - apiGroups: ["metrics.k8s.io"]
+    resources: ["pods"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: {{ if .Values.security.monitorNamespace }}RoleBinding{{ else }}ClusterRoleBinding{{ end }}
+metadata:
+  name: {{ include "tm.full" . }}-reader
+  {{- if .Values.security.monitorNamespace }}
+  namespace: {{ .Values.security.monitorNamespace }}
+  {{- end }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: {{ if .Values.security.monitorNamespace }}Role{{ else }}ClusterRole{{ end }}
+  name: {{ include "tm.full" . }}-reader
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "tm.full" . }}-reader
+    namespace: {{ .Release.Namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "tm.full" . }}-access-review
+rules:
+  - apiGroups: ["authorization.k8s.io"]
+    resources: ["selfsubjectaccessreviews"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "tm.full" . }}-access-review
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "tm.full" . }}-access-review
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "tm.full" . }}-reader
+    namespace: {{ .Release.Namespace }}

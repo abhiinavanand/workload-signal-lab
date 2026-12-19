@@ -1,0 +1,67 @@
+name: CI
+on:
+  workflow_call:
+  pull_request:
+  push:
+    branches: ["**"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16.9-alpine3.21@sha256:36e8aabaa6fa6037537cff64011fa45a200fe2ba202141b9aca48cff3df7ad42
+        env:
+          POSTGRES_USER: tracemesh
+          POSTGRES_PASSWORD: ci-disposable
+          POSTGRES_DB: tracemesh_m5_check_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tracemesh"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://tracemesh:ci-disposable@localhost:5432/tracemesh_m5_check_ci
+      TEST_DATABASE_URL: postgresql+psycopg://tracemesh:ci-disposable@localhost:5432/tracemesh_m5_check_ci
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json}
+      - name: Backend dependencies and migrations
+        run: |
+          python -m pip install -r backend/requirements.lock
+          python -m pip install -e 'backend[dev]'
+          cd backend
+          alembic upgrade head
+          alembic downgrade 008
+          alembic upgrade head
+      - name: Backend tests, lint and research golden parity
+        run: |
+          cd backend
+          ruff check .
+          pytest -q
+      - name: Frontend checks
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+          npm audit --audit-level=high
+      - name: Dependency audit
+        run: |
+          python -m pip install pip-audit
+          pip-audit -r backend/requirements.lock --no-deps --disable-pip
+      - name: Version and chart checks
+        run: |
+          python tools/check_versions.py
+          helm lint charts/tracemesh
+          helm lint charts/tracemesh --set security.monitorNamespace=demo-app,postgresql.enabled=true
+          helm template ci charts/tracemesh > /tmp/tracemesh.yaml
+      - name: Build production images
+        run: |
+          docker build -t tracemesh-api:ci backend
+          docker build -t tracemesh-ui:ci frontend

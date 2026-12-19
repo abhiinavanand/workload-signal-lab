@@ -1,3 +1,4 @@
+import {apiFetch} from './lib/api'
 import {useState} from 'react'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Button} from './components/ui/button'
@@ -8,7 +9,7 @@ type Metric = {unit:string; points:Point[]; last_updated:number|null; state:stri
 type History = {source:string; state:string; metrics:Record<string,Metric>}
 
 async function call<T>(path:string, options?:RequestInit):Promise<T>{
- const r=await fetch('/api'+path, options)
+ const r=await apiFetch('/api'+path, options)
  if(!r.ok){const body=await r.json().catch(()=>({}));throw new Error(typeof body.detail==='string'?body.detail:'Request failed')}
  return r.json()
 }
@@ -63,4 +64,19 @@ export function WorkloadHistory({uid,namespace}:{uid:string;namespace:string}){
  <small>Last updated {new Date(m.last_updated!*1000).toLocaleString()}</small></>:<p>{m?.state==='error'?'Query unavailable':'No matching fresh series'}</p>}
  </article>})}</div>}
  </section>
+}
+
+type Supplemental = {state:string;value:number|null|unknown[];unit?:string;source:string;evaluated_at?:number}
+export function WorkloadTelemetry({uid,namespace}:{uid:string;namespace:string}){
+ const q=useQuery({queryKey:['supplemental',uid,namespace],queryFn:()=>call<{metrics:Record<string,Supplemental>}>(
+  '/workloads/'+encodeURIComponent(uid)+'/telemetry?namespace='+encodeURIComponent(namespace)),
+  retry:false,staleTime:60000,refetchInterval:60000})
+ return <section><h3>Supplemental telemetry</h3><p>Read-only evidence · excluded from RCA scoring</p>
+ {q.isPending&&<p>Loading telemetry…</p>}{q.error&&<p role="alert">{q.error.message}</p>}
+ {q.data&&<div className="metric-grid">{Object.entries(q.data.metrics).map(([name,m])=><article className="metric-card" key={name}>
+ <strong>{name.replaceAll('_',' ')}</strong><small>{m.source}</small>
+ <p>{m.state==='available'?(typeof m.value==='number'?m.value.toPrecision(4)+' '+(m.unit||''):Array.isArray(m.value)?m.value.length+' records':'Unavailable'):m.state==='error'?'Query failed':'Unavailable'}</p>
+ {Array.isArray(m.value)&&m.value.length>0&&<details><summary>View records</summary><pre>{JSON.stringify(m.value,null,2)}</pre></details>}
+ {m.evaluated_at!=null&&<small>Query evaluated {new Date(m.evaluated_at*1000).toLocaleString()}</small>}
+ </article>)}</div>}</section>
 }

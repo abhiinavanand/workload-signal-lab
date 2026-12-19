@@ -1,0 +1,71 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 2s
+    limit_mib: 96
+  batch:
+  # The Node instrumentation emits nested server spans. Select the outer
+  # HTTP method span to avoid counting the same request twice.
+  filter/http:
+    error_mode: ignore
+    traces:
+      span:
+        - 'kind != SPAN_KIND_SERVER'
+        - 'IsMatch(name, "^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS)$") == false'
+        - 'attributes["http.method"] == nil and attributes["http.request.method"] == nil'
+  transform/http:
+    error_mode: ignore
+    metric_statements:
+      - context: metric
+        statements:
+          - 'set(name, "http_requests") where name == "http_request.calls"'
+      - context: datapoint
+        statements:
+          - 'set(attributes["status"], attributes["http.status_code"]) where attributes["http.status_code"] != nil'
+          - 'set(attributes["status"], attributes["http.response.status_code"]) where attributes["http.response.status_code"] != nil'
+exporters:
+  otlp:
+    endpoint: jaeger.observability-test.svc.cluster.local:4317
+    tls:
+      insecure: true
+  prometheus:
+    endpoint: 0.0.0.0:9464
+    resource_to_telemetry_conversion:
+      enabled: true
+connectors:
+  spanmetrics:
+    namespace: http_request
+    histogram:
+      unit: s
+    dimensions:
+      - name: http.status_code
+      - name: http.response.status_code
+    resource_metrics_key_attributes:
+      - service.name
+      - k8s.namespace.name
+      - k8s.pod.uid
+    metrics_flush_interval: 15s
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp]
+    traces/http:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/http]
+      exporters: [spanmetrics]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus]
+    metrics/http:
+      receivers: [spanmetrics]
+      processors: [transform/http, batch]
+      exporters: [prometheus]

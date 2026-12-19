@@ -143,3 +143,75 @@ The standalone test establishes real W3C propagation and correct edge extraction
 - Observed CPU near the 250m limit and throttling. Persistent detection occurred 111.6 seconds after Apply. All five algorithms ranked Payments first on the identical snapshot.
 - All 496 requests succeeded. The first healthy RCA snapshot arrived 258.9 seconds after deletion confirmation. Stored baselines remained unchanged and the read-only contamination guard rejected the incident window.
 - No other faults were executed. See [live validation](LIVE_VALIDATION.md) and [raw evidence](test-results/cpu-trial-live/).
+
+## Milestone 5 · Automated monitoring and incidents
+
+- Added a PostgreSQL-coordinated FastAPI worker, start/pause/resume controls, bounded collection, persisted cycle summaries and incident lifecycle history.
+- Reused the existing detector and RCA ranking modules. Correlation uses workload UIDs and verified trace edges. Recovery requires distinct fresh healthy observations and preserves missing telemetry as unknown.
+- Added SSE updates with polling fallback, monitoring settings, incident list and detail views, workload evidence and topology highlighting.
+- Verified four healthy live cycles on kind-tracemesh-test with 15 sufficient baselines and no incidents. Monitoring resumed after a local backend restart. Browser access was declined, so visual acceptance remains pending.
+- Backend tests passed 71 with the disposable PostgreSQL integration test enabled. Frontend tests passed 19. Ruff, ESLint and the production build passed. Research parity reported zero mismatches across 36 trials. Migration upgrade/downgrade checks passed on a disposable database and the local database is at revision 006.
+- Separate CPU trial approval requested. Live incident creation and recovery remain pending. No fault was injected, and no commit or push was made.
+
+See [incident management](INCIDENT_MANAGEMENT.md), [API](API_MONITORING.md), [migrations](DATABASE_MIGRATIONS.md) and [live validation](LIVE_VALIDATION.md).
+
+## Milestone 5 · Approved CPU acceptance
+
+- Ran the single approved Payments CPU trial on kind-tracemesh-test. Automatic detection created one incident and ranked Payments first after 127.8 seconds, compared with 111.6 seconds in the earlier trial.
+- Verified SSE updates, persisted evidence and rankings, stale-data protection, three-observation recovery, baseline hash preservation and incident history after backend restart.
+- A recording gap of 833.7 seconds limits recovery-latency interpretation. Browser verification remains pending.
+- Docker Desktop startup briefly restarted the original containers. Both were stopped again before injection and remain preserved. No other faults, commits or pushes occurred.
+- See [live validation](LIVE_VALIDATION.md) and [raw evidence](test-results/m5-cpu-acceptance/).
+
+## Milestone 6 · Guided onboarding
+
+- Added the ten-step setup wizard, telemetry and capability readiness, baseline inspection and capture decision records. Refined navigation, responsive layout and status presentation.
+- Added a disabled-by-default development lab with server-validated, bounded CPU/memory manifest previews only. No write credentials or injection endpoints were added. Existing RCA algorithms remain unchanged.
+- Added durable cycle start/end records and recorder timing evidence. The historical 833.7-second gap remains unattributed because the prior evidence cannot distinguish recorder interruption from monitoring interruption.
+- Read-only verification on kind-tracemesh-test found Gateway, Orders and Payments, Metrics Server and reachable Prometheus/Jaeger. CPU, memory and throughput were fresh for all three; latency and error rate were unavailable. All 15 stored baselines were sufficient. The queried 20 fresh traces yielded zero verified workload identities or edges, so topology-aware coverage was limited. See [readiness evidence](test-results/m6-readiness-final.json).
+- Exercised configuration, monitoring start/pause, a completed cycle, existing incident history, lab preview and SSE reconnection against a disposable database copy. No live baseline was recaptured or fault injected. Migration 007 upgrade/downgrade/upgrade was tested on the copy; the shared database was left unchanged.
+- Backend: 77 tests passed with disposable PostgreSQL integration enabled. Frontend: 22 passed. Ruff, ESLint, production frontend build and backend wheel build passed. Research replay: 36 complete trials, zero JS mismatches. The frontend build reports a 624 kB JavaScript chunk warning.
+- Browser access was denied. Visual acceptance remains pending. Original cluster containers remained stopped and preserved. No cluster changes, commits or pushes were made.
+
+See [onboarding architecture](ONBOARDING.md) and [live API evidence](test-results/m6-live-onboarding.json).
+
+## Milestone 8 · Independent application validation
+
+- Evaluated Bookinfo and selected a limited OpenTelemetry Demo deployment to avoid installing an Istio mesh. Deployed four upstream workloads in independent-demo with a bounded collector sidecar. Existing clusters and observability services were preserved.
+- Verified four workload UID mappings, four directed edges against 33 sampled traces, and 11 matching historical Prometheus values. All four workloads had CPU and memory baselines. Frontend also had HTTP baselines. Downstream gRPC HTTP metrics remain unavailable.
+- Bounded traffic recorded 257 successes and two rollout-time 503 responses. Monitoring recorded 16 completed cycles in total and no incidents. Monitoring was paused after traffic stopped.
+- Removed the hardcoded preview-lab namespace and context in favor of explicit, disabled-by-default configuration. Core detection and ranking algorithms remain unchanged.
+- All 87 backend tests and 22 frontend tests passed. Ruff, ESLint, production builds, disposable migration round-trip and research parity passed. Research parity reported zero mismatches across 36 trials.
+- Browser access was declined. Visual acceptance remains pending. Two fault proposals passed server dry-run only and require separate approval. No faults, commits or pushes were performed.
+
+See [independent validation](INDEPENDENT_APP_VALIDATION.md) and [Milestone 7 partial report](test-results/m7/PARTIAL_REPORT.md).
+
+## Milestone 9 · Performance and reliability
+
+- Profiled live read-only collection on kind-tracemesh-test. Batched Prometheus queries reduced calls from 31 to 12 for four workloads. All 545 compared values matched. Single-run collection wall time was 1.253 s before and 0.485 s after.
+- Added bounded incremental trace and inventory caching, freshness reporting, outage backoff, cooperative cycle budgets and interval-aware scheduling. Incident history is retained when old cycle records are pruned.
+- Added experimental balanced and fast profiles with separate baseline storage. Conservative remains the default. Supplemental CPU throttling, limit ratios, Kubernetes lifecycle and standard gRPC evidence are available without changing RCA scoring.
+- Verified three persisted healthy cycles and three scheduled worker cycles on a disposable database. Start intervals were 14.991 and 15.004 seconds for a 15-second setting. Three workloads were healthy and one was unknown due to missing previously baselined HTTP data. No new fault was injected.
+- Replayed 3,400 recorded algorithm rankings without mismatches. Original research parity remained at zero mismatches over 36 complete trials. Offline persistence sensitivity does not validate shorter rate windows.
+- Backend 97 tests and frontend 23 tests passed. Lint, production builds and migration round-trip passed. Browser visual verification remains pending after the earlier denial.
+- Original clusters remained stopped and preserved. No commits or pushes were made.
+
+See [performance report](PERFORMANCE_REPORT.md), [monitoring configuration](MONITORING_CONFIGURATION.md) and [raw evidence](test-results/m9/).
+
+## Milestone 10 — Production readiness
+
+Implemented local authentication and backend RBAC, secure session and CSRF controls, read-only Kubernetes RBAC documentation, integration origin and credential restrictions, notification delivery, retention, audit logging, health checks and dashboard settings. Production startup validates security configuration. Existing RCA scoring and conservative detection defaults remain unchanged.
+
+Verification passed with 112 backend tests, 26 frontend tests, Ruff, ESLint, the frontend production build and backend wheel build. PostgreSQL migration round-trip and disposable backup/restore passed. A process restart preserved the session and reacquired the monitoring leader lock while monitoring was paused. Mock notification channels passed. Dependency audits reported no known vulnerabilities for the checked environment. Research parity had zero mismatches across 36 complete trials.
+
+A bounded kind-tracemesh-test cycle discovered gateway, orders and payments with healthy integration probes. All 12 permission checks were allowed for the test credentials. Metric agreement had 517 comparisons and zero mismatches. Topology was incomplete and none of the 11 copied baseline rows matched the three current workload UIDs. The reported no_anomalies status does not establish numeric baseline readiness.
+
+Browser access was denied, so visual acceptance remains pending. Production RBAC has not been applied or verified with the intended production service account. TLS, network controls, external notification delivery and a deployment-specific security review remain release gates. Both original cluster containers remained stopped and preserved. No faults, public deployments, commits or pushes were performed. See [Production readiness](PRODUCTION_READINESS.md) for details.
+
+## Milestone 11 — Packaging and release preparation
+
+Prepared versioned multi-stage non-root images, a same-origin Compose installation, a read-only Helm chart, CI and a manually authorized release workflow. Added deployment, cloud, security and release documentation, plus an optional independent demo configuration. Existing detection and RCA weights remain unchanged.
+
+Isolated Compose and kind-tracemesh-test Helm installs exercised setup, discovery, integration health and baseline initialization. Helm upgrade, rollback, reinstall and PVC retention passed. The scoped service account was denied Secret reads, pod exec, workload updates and other-namespace lists. Regression results were 117 backend and 31 frontend tests, passing lint and builds, PostgreSQL migration round-trip and 36-trial research replay with zero JavaScript mismatches.
+
+Browser access was denied. HTTPS, target-environment production RBAC, external notification delivery and fresh healthy baselines remain acceptance gates. Container scanning and historical artifact review are documented in [Installation validation](INSTALLATION_VALIDATION.md). No faults, commits, pushes, tags or publication were performed.

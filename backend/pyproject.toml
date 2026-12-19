@@ -11,6 +11,7 @@ dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.9"]
 line-length = 100
 [tool.pytest.ini_options]
 pythonpath = ["."]
+markers = ["security_boundary: exercise real authentication and authorization"]
 
 [build-system]
 requires = ["setuptools>=68"]

@@ -1,0 +1,47 @@
+# Replace every example hostname and address for your installation.
+image:
+  api: ghcr.io/abhiinavanand/tracemesh-api:0.1.0
+  ui: ghcr.io/abhiinavanand/tracemesh-ui:0.1.0
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+replicaCount: 1
+environment: production
+security:
+  existingSecret: tracemesh-secrets
+  databaseCaSecret: tracemesh-db-ca
+  trustedHosts: tracemesh.example.com
+  cookieSecure: true
+  # Include only the actual frontend and ingress proxy IPs/CIDRs trusted by Uvicorn.
+  forwardedAllowIps: "10.42.0.0/16"
+  monitorNamespace: ""  # set to a namespace for scoped monitoring
+  autoConnectInCluster: true
+integrations:
+  allowedHosts: "prometheus.monitoring.svc,jaeger-query.observability.svc"
+  allowedOrigins: "http://prometheus.monitoring.svc:9090,http://jaeger-query.observability.svc:16686"
+  prometheusEndpoint: "http://prometheus.monitoring.svc:9090"
+  jaegerEndpoint: "http://jaeger-query.observability.svc:16686"
+  prometheusOrigin: ""
+  jaegerOrigin: ""
+monitoring:
+  interval: 15
+  profile: conservative
+postgresql:
+  enabled: false
+  storage: 5Gi
+  storageClass: ""
+  existingClaim: ""
+resources:
+  api:
+    requests: {cpu: 100m, memory: 192Mi}
+    limits: {cpu: "1", memory: 768Mi}
+  ui:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {cpu: 250m, memory: 128Mi}
+ingress:
+  enabled: true
+  className: traefik
+  host: tracemesh.example.com
+  tlsSecret: tracemesh-tls
+  annotations: {}
+networkPolicy:
+  enabled: true

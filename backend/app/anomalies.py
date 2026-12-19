@@ -1,5 +1,6 @@
 """Directional statistical detection based on the Kubernetes-RCA baseline rules."""
 
+from bisect import bisect_right
 from dataclasses import dataclass
 from math import isfinite
 from statistics import mean, stdev
@@ -35,6 +36,9 @@ class Policy:
     # Overrides retain the research defaults for unspecified metrics.
     floors: dict | None = None
     deltas: dict | None = None
+    metric_consecutive: dict | None = None
+    min_requests: float = 0
+    rate_seconds: int = 300
 
     def __post_init__(self):
         if self.z_threshold <= 0 or self.min_samples < 2 or self.consecutive < 1:
@@ -46,6 +50,9 @@ class Policy:
                 k not in RULES or not isfinite(v) or v <= 0 for k, v in overrides.items()
             ):
                 raise ValueError("Invalid metric override")
+
+    def required(self, name):
+        return (self.metric_consecutive or {}).get(name, self.consecutive)
 
     def floor(self, name):
         return (self.floors or {}).get(name, RULES[name].floor)
@@ -129,6 +136,9 @@ def lifecycle(signals):
 def detect(series, baselines, now, signals=(), policy=DEFAULT):
     """Evaluate distinct timestamped samples. Gaps and missing values break persistence."""
     results = {}
+    rates = sorted(((p["timestamp"], p.get("value")) for p in series.get("throughputRps", [])
+                    if numeric(p.get("timestamp"))), key=lambda p: p[0])
+    rate_times = [p[0] for p in rates]
     for name in RULES:
         by_time = {}
         for p in series.get(name, []):
@@ -138,6 +148,14 @@ def detect(series, baselines, now, signals=(), policy=DEFAULT):
         streak, previous, onset = 0, None, None
         latest = evaluate(name, None, baselines.get(name), policy)
         for ts, value in points:
+            if policy.min_requests and name in ("latencyMs", "errorRate"):
+                index = bisect_right(rate_times, ts) - 1
+                if (index < 0 or not numeric(rates[index][1]) or ts - rates[index][0] > policy.max_gap
+                        or rates[index][1] * policy.rate_seconds < policy.min_requests):
+                    latest = {**evaluate(name, None, baselines.get(name), policy),
+                              "status": "missing", "reason": "insufficient_request_volume"}
+                    streak, onset, previous = 0, None, ts
+                    continue
             if previous is not None and ts - previous > policy.max_gap:
                 streak, onset = 0, None
             latest = evaluate(name, value, baselines.get(name), policy)
@@ -156,7 +174,7 @@ def detect(series, baselines, now, signals=(), policy=DEFAULT):
             "timestamp": previous,
             "consecutive": streak,
             "onset": onset,
-            "persistent": streak >= policy.consecutive,
+            "persistent": streak >= policy.required(name),
         }
     events = lifecycle(signals)
     severity = max(
@@ -178,9 +196,27 @@ def detect(series, baselines, now, signals=(), policy=DEFAULT):
     }
 
 
+# Experimental windows assume a 15-second scrape interval. The validated
+# conservative profile remains the default and uses its existing policy.
+PROFILES = {
+    "conservative": {"rate_seconds": 300, "experimental": False},
+    "balanced": {"rate_seconds": 120, "experimental": True},
+    "fast": {"rate_seconds": 60, "experimental": True},
+}
+
+
+def profile_config():
+    from .db import settings
+    if settings.detection_profile not in PROFILES:
+        raise ValueError("Unknown detection profile")
+    return {"name": settings.detection_profile, **PROFILES[settings.detection_profile]}
+
+
 def configured_policy():
     from .db import settings
 
+    profile = profile_config()
+    fast = {"cpuMillicores": 2, "cpuThrottledRatio": 2} if profile["name"] == "fast" else None
     return Policy(
         settings.anomaly_z_threshold,
         settings.anomaly_min_samples,
@@ -189,6 +225,9 @@ def configured_policy():
         settings.anomaly_max_gap,
         settings.anomaly_floors,
         settings.anomaly_deltas,
+        fast,
+        settings.anomaly_min_requests,
+        profile["rate_seconds"],
     )
 
 
@@ -196,6 +235,7 @@ def prometheus_series(metrics):
     """Convert existing Prometheus history units to the research metric units."""
     mapping = {
         "cpu": ("cpuMillicores", 1000),
+        "cpu_throttled": ("cpuThrottledRatio", 1),
         "memory": ("memoryMb", 1 / (1024**2)),
         "latency": ("latencyMs", 1000),
         "error_rate": ("errorRate", 1),
@@ -206,6 +246,7 @@ def prometheus_series(metrics):
         metric = metrics.get(source, {})
         expected = {
             "cpu": "cores",
+            "cpu_throttled": "ratio",
             "memory": "bytes",
             "latency": "seconds",
             "error_rate": "ratio",

@@ -1,0 +1,27 @@
+# Proposal only. Delays frontend egress toward the recommendation service.
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: independent-recommendation-delay
+  namespace: independent-demo
+spec:
+  mode: one
+  duration: "120s"
+  selector:
+    namespaces: [independent-demo]
+    labelSelectors:
+      app.kubernetes.io/instance: independent
+      app.kubernetes.io/component: frontend
+  action: delay
+  direction: to
+  target:
+    mode: one
+    selector:
+      namespaces: [independent-demo]
+      labelSelectors:
+        app.kubernetes.io/instance: independent
+        app.kubernetes.io/component: recommendationservice
+  delay:
+    latency: "200ms"
+    correlation: "0"
+    jitter: "0ms"

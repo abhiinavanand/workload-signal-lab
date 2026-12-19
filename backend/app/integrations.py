@@ -7,6 +7,7 @@ from threading import Lock
 import httpx
 
 from . import kube
+from .credentials import integration_headers
 from .prometheus import validate_endpoint
 
 _last = {}
@@ -14,13 +15,13 @@ _lock = Lock()
 
 
 def health(context, prometheus, jaeger):
-    def remote(endpoint, path):
+    def remote(endpoint, path, kind):
         if not endpoint:
             return {"state": "not_configured", "message": "Configure this integration in Settings."}
         try:
             endpoint = validate_endpoint(endpoint)
             with httpx.Client(timeout=6, trust_env=False, follow_redirects=False) as client:
-                response = client.get(endpoint + path)
+                response = client.get(endpoint + path, headers=integration_headers(endpoint, kind))
                 response.raise_for_status()
             return {"state": "healthy", "message": "Endpoint is reachable."}
         except (httpx.HTTPError, ValueError):
@@ -33,8 +34,8 @@ def health(context, prometheus, jaeger):
     with ThreadPoolExecutor(max_workers=3) as pool:
         jobs = {
             "kubernetes": pool.submit(kube.probe, context),
-            "prometheus": pool.submit(remote, prometheus, "/-/ready"),
-            "jaeger": pool.submit(remote, jaeger, "/api/services"),
+            "prometheus": pool.submit(remote, prometheus, "/-/ready", "prometheus"),
+            "jaeger": pool.submit(remote, jaeger, "/api/services", "jaeger"),
         }
         results = {name: job.result() for name, job in jobs.items()}
     with _lock:

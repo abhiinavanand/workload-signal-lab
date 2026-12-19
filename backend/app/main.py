@@ -1,25 +1,93 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from kubernetes.client.exceptions import ApiException
 from pydantic import BaseModel, Field
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import kube
-from .db import Connection, Session, engine
+from .db import Connection, Session, engine, settings
+from .http_security import RequestSecurity
+from .monitoring_api import router as monitoring_router
+from .notifications import router as notification_router
+from .onboarding import router as onboarding_router
+from .security import router as auth_router
+from .security import security_gate
 
-logging.basicConfig(level=logging.INFO, format='{"level":"%(levelname)s","message":"%(message)s"}')
+
+class JsonLogFormatter(logging.Formatter):
+    def format(self, record):
+        import json
+        return json.dumps({"level": record.levelname, "logger": record.name,
+                           "message": record.getMessage(),
+                           "request": getattr(record, "request", None),
+                           "exception_type": record.exc_info[0].__name__ if record.exc_info else None})
+
+
+handler = logging.StreamHandler()
+handler.setFormatter(JsonLogFormatter())
+logging.basicConfig(level=getattr(logging, settings.log_level.upper(), logging.INFO), handlers=[handler])
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 @asynccontextmanager
 async def lifespan(app):
-    yield
-    engine.dispose()
+    from . import monitoring
+    from .bootstrap import approved_endpoints, configure_installation
+    approved_endpoints()
+    stop = asyncio.Event()
+    async def initialize():
+        while not stop.is_set():
+            try:
+                await asyncio.to_thread(configure_installation)
+                return
+            except SQLAlchemyError:
+                logging.getLogger(__name__).warning("Installation initialization waiting for database")
+                try:
+                    await asyncio.wait_for(stop.wait(), timeout=15)
+                except TimeoutError:
+                    pass
+    from . import notifications
+    init_task = asyncio.create_task(initialize())
+    task = asyncio.create_task(monitoring.worker(stop))
+    delivery_task = asyncio.create_task(notifications.worker(stop))
+    try:
+        yield
+    finally:
+        stop.set()
+        await init_task
+        await task
+        await delivery_task
+        engine.dispose()
 
 
-app = FastAPI(title="TraceMesh", lifespan=lifespan)
+app = FastAPI(title="TraceMesh", version="0.1.0", lifespan=lifespan, dependencies=[Depends(security_gate)],
+              docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(RequestSecurity)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=[h.strip() for h in settings.trusted_hosts.split(",") if h.strip()])
+app.include_router(auth_router)
+app.include_router(notification_router)
+
+app.include_router(monitoring_router)
+app.include_router(onboarding_router)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request, exc):
+    return JSONResponse(status_code=422, content={"detail": "Invalid request fields"})
+
+
+@app.exception_handler(SQLAlchemyError)
+async def database_error(request, exc):
+    return JSONResponse(status_code=503, content={"detail": {
+        "code": "database_unavailable", "message": "The database is unavailable or requires migration."}})
 
 
 @app.exception_handler(ApiException)
@@ -38,9 +106,24 @@ def ready():
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT context FROM connections LIMIT 1"))
+            conn.execute(text("SELECT id FROM auth_state LIMIT 1"))
     except Exception:
-        raise HTTPException(503, "Database or migration unavailable") from None
+        raise HTTPException(503, {"code": "database_unavailable", "message": "The database is unavailable or requires migration."}) from None
     return {"status": "ready"}
+
+
+@app.get("/monitoring/health")
+def monitoring_health():
+    import time
+
+    from .db import MonitoringConfig
+    with Session() as s:
+        cfg = s.get(MonitoringConfig, 1)
+        if not cfg or not cfg.enabled:
+            return {"state": "paused"}
+        stale = not cfg.last_success or time.time() - cfg.last_success > max(120, cfg.interval * 3)
+        return {"state": "degraded" if stale or cfg.last_error else "healthy",
+                "last_success": cfg.last_success, "error": cfg.last_error}
 
 
 @app.get("/contexts")
@@ -119,10 +202,14 @@ class PrometheusEndpoint(BaseModel):
 
 def configured_prometheus():
     from .db import PrometheusConfig
+    from .prometheus import validate_endpoint
 
     with Session() as session:
         row = session.get(PrometheusConfig, 1)
-        return row.endpoint if row else None
+        try:
+            return validate_endpoint(row.endpoint) if row else None
+        except ValueError:
+            return None
 
 
 @app.get("/prometheus")
@@ -210,10 +297,14 @@ def workload_history(uid: str, namespace: str, range_seconds: int = 3600):
 
 def tracing_endpoint():
     from .db import TracingConfig
+    from .prometheus import validate_endpoint
 
     with Session() as session:
         row = session.get(TracingConfig, 1)
-        return row.endpoint if row else None
+        try:
+            return validate_endpoint(row.endpoint) if row else None
+        except ValueError:
+            return None
 
 
 @app.get("/tracing")
@@ -355,10 +446,16 @@ def anomaly_workload(uid, namespace):
 
 
 def load_baselines(context, uid, session):
-    from .db import BaselineSummary
+    from .db import baseline_rows
+    return {row.metric: row.summary for row in baseline_rows(session, context, uid)}
 
-    rows = session.query(BaselineSummary).filter_by(context=context, workload_uid=uid).all()
-    return {row.metric: row.summary for row in rows}
+
+@app.get("/workloads/{uid}/telemetry")
+def workload_telemetry(uid: str, namespace: str):
+    from . import extended_telemetry
+    _, workload = anomaly_workload(uid, namespace)
+    return {"workload_uid": uid, "metrics": extended_telemetry.snapshot(configured_prometheus(), workload),
+            "scoring": "supplemental_only"}
 
 
 @app.get("/workloads/{uid}/anomalies")
@@ -374,7 +471,7 @@ def workload_anomalies(uid: str, namespace: str):
     endpoint = configured_prometheus()
     now = int(time.time())
     metrics = (
-        prometheus.anomaly_history(
+        prometheus.detection_history(
             endpoint, namespace, [p["name"] for p in workload["pods"]], 900, now
         )
         if endpoint and workload["pods"]
@@ -404,7 +501,7 @@ def capture_baselines(uid: str, namespace: str, capture: BaselineCapture):
     import time
 
     from . import anomalies, prometheus
-    from .db import BaselineSummary
+    from .db import BaselineCaptureAttempt, BaselineSummary, ProfileBaseline
 
     if not capture.healthy_window_confirmed:
         raise HTTPException(400, "Confirm the entire window is healthy before capture")
@@ -415,32 +512,39 @@ def capture_baselines(uid: str, namespace: str, capture: BaselineCapture):
     if not endpoint or not workload["pods"]:
         raise HTTPException(409, "Prometheus and workload pods are required")
     now = int(time.time())
-    metrics = prometheus.anomaly_history(
+    metrics = prometheus.detection_history(
         endpoint, namespace, [p["name"] for p in workload["pods"]], capture.range_seconds, now
     )
     series = anomalies.prometheus_series(metrics)
-    with Session.begin() as session:
-        # Serialize captures for this workload, including its first baseline.
-        session.execute(
-            text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": context + "/" + uid}
-        )
-        existing = load_baselines(context, uid, session)
-        try:
+    try:
+        with Session.begin() as session:
+            session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"),
+                            {"key": context + "/" + uid})
+            existing = load_baselines(context, uid, session)
             summaries = anomalies.prepare_baselines(
-                series,
-                existing,
-                now,
-                anomalies.workload_signals(workload),
-                anomalies.configured_policy(),
-            )
-        except ValueError as exc:
-            raise HTTPException(409, str(exc)) from None
-        for name, summary in summaries.items():
-            session.merge(
-                BaselineSummary(
-                    context=context, workload_uid=uid, metric=name, summary=summary, captured_at=now
-                )
-            )
+                series, existing, now, anomalies.workload_signals(workload),
+                anomalies.configured_policy())
+            profile = anomalies.profile_config()
+            for name, summary in summaries.items():
+                if profile["experimental"]:
+                    summary["rate_window_seconds"] = profile["rate_seconds"]
+                    session.merge(ProfileBaseline(context=context, workload_uid=uid, metric=name,
+                                  profile=profile["name"], summary=summary, captured_at=now))
+                else:
+                    session.merge(BaselineSummary(context=context, workload_uid=uid, metric=name,
+                                                  summary=summary, captured_at=now))
+            session.add(BaselineCaptureAttempt(context=context, workload_uid=uid, timestamp=now,
+                        outcome="accepted", reason="Healthy window attested", rejected_counts={}))
+    except ValueError as exc:
+        rejected_counts = {
+            name: sum(anomalies.evaluate(name, p.get("value"), existing[name])["status"] == "anomalous"
+                      for p in points)
+            for name, points in series.items() if name in anomalies.RULES and name in existing
+        }
+        with Session.begin() as session:
+            session.add(BaselineCaptureAttempt(context=context, workload_uid=uid, timestamp=now,
+                        outcome="rejected", reason=str(exc)[:512], rejected_counts=rejected_counts))
+        raise HTTPException(409, str(exc)) from None
     return {"baselines": summaries}
 
 
@@ -452,14 +556,9 @@ class InvestigationRequest(BaseModel):
 @app.get("/rca/algorithms")
 def rca_algorithms():
     from .rca import DEFAULT_METHOD, METHODS
-
-    return {
-        "default": DEFAULT_METHOD,
-        "algorithms": [
-            {"id": name, "weights": dict(zip(("A", "P", "T"), weights))}
-            for name, weights in METHODS.items()
-        ],
-    }
+    return {"default": DEFAULT_METHOD, "algorithms": [
+        {"id": name, "weights": dict(zip(("A", "P", "T"), weights))}
+        for name, weights in METHODS.items()]}
 
 
 def candidate_summary(candidate):
@@ -481,10 +580,10 @@ def run_investigation(request: InvestigationRequest):
         context = row.context if row else None
         if not context:
             raise HTTPException(409, "Select a cluster context first")
-        from .db import BaselineSummary
+        from .db import baseline_rows
 
         baselines = {}
-        for b in session.query(BaselineSummary).filter_by(context=context).all():
+        for b in baseline_rows(session, context):
             baselines.setdefault(b.workload_uid, {})[b.metric] = b.summary
     try:
         result = investigation.run(

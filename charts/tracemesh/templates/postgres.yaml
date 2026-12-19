@@ -1,0 +1,66 @@
+{{- if .Values.postgresql.enabled }}
+{{- if not .Values.postgresql.existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "tm.full" . }}-postgres
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- if .Values.postgresql.storageClass }}
+  storageClassName: {{ .Values.postgresql.storageClass | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.postgresql.storage }}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tm.full" . }}-postgres
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {{- include "tm.selector" (dict "root" . "component" "postgres") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "tm.selector" (dict "root" . "component" "postgres") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 70, fsGroup: 70, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: postgres
+          image: {{ .Values.postgresql.image | quote }}
+          env:
+            - {name: POSTGRES_USER, value: tracemesh}
+            - {name: POSTGRES_DB, value: tracemesh}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.security.existingSecret }}, key: postgres-password}}
+          ports: [{name: postgres, containerPort: 5432}]
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+          resources: {{- toYaml .Values.postgresql.resources | nindent 12 }}
+          startupProbe: {exec: {command: ["pg_isready", "-U", "tracemesh"]}, failureThreshold: 30, periodSeconds: 5}
+          readinessProbe: {exec: {command: ["pg_isready", "-U", "tracemesh"]}}
+          livenessProbe: {exec: {command: ["pg_isready", "-U", "tracemesh"]}}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: run, mountPath: /var/run/postgresql}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: {{ default (printf "%s-postgres" (include "tm.full" .)) .Values.postgresql.existingClaim }}}
+        - {name: run, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tm.full" . }}-postgres
+spec:
+  selector: {{- include "tm.selector" (dict "root" . "component" "postgres") | nindent 4 }}
+  ports: [{name: postgres, port: 5432, targetPort: postgres}]
+{{- end }}

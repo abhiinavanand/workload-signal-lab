@@ -12,6 +12,7 @@ function setup(connected=false){
   const path=String(input)
   let body:unknown
   if(path==='/api/integrations') body={context:active?'kind-dev':null,integrations:{}}
+  else if(path==='/api/monitoring') body={monitoring:{enabled:false,interval:15,namespaces:[],recovery_count:3,retention_days:30,last_success:null,last_error:null,snapshot:{}},incidents:[]}
   else if(path==='/api/contexts') body={contexts:['kind-dev']}
   else if(path==='/api/connection' && options?.method==='PUT'){active=true;body={context:'kind-dev'}}
   else if(path==='/api/connection') body={context:active?'kind-dev':null}
@@ -29,7 +30,7 @@ test('select context and connect',async()=>{
  const fetchMock=setup()
  const user=userEvent.setup()
  await user.click(await screen.findByText('Open settings'))
- await user.selectOptions(screen.getByRole('combobox'), 'kind-dev')
+ await user.selectOptions(screen.getByRole('combobox',{name:'Cluster context'}), 'kind-dev')
  await user.click(screen.getByRole('button',{name:'Connect'}))
  await waitFor(()=>expect(fetchMock).toHaveBeenCalledWith('/api/connection',expect.objectContaining({method:'PUT'})))
 })
@@ -48,10 +49,23 @@ test('inspect workload and filter namespace with permission warning',async()=>{
 test('shows missing metrics without substituting values',async()=>{
  setup(true)
  await screen.findByRole('button',{name:'web'})
- expect(screen.getByText('Unavailable')).toBeInTheDocument()
+ expect(screen.getByText(/Unavailable \/ Unavailable/)).toBeInTheDocument()
 })
 
 test('shows disconnected empty state',async()=>{
  setup()
  expect(await screen.findByText('No cluster connected')).toBeInTheDocument()
+})
+
+test('viewer has no configuration or monitoring controls',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>({ok:true,json:async()=>({
+  context:null,integrations:{},monitoring:{enabled:false,interval:15,namespaces:[],
+   recovery_count:3,retention_days:30,last_success:null,last_error:null,snapshot:{}},incidents:[]
+ })})))
+ render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}>
+  <App account={{id:'viewer',username:'reader',role:'viewer'}}/></QueryClientProvider>)
+ await screen.findByText('No cluster connected')
+ expect(screen.queryByRole('button',{name:'Settings'})).not.toBeInTheDocument()
+ expect(screen.queryByRole('button',{name:'Open guided setup'})).not.toBeInTheDocument()
+ expect(screen.queryByRole('button',{name:'Start monitoring'})).not.toBeInTheDocument()
 })

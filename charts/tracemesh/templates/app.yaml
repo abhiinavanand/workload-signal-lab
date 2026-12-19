@@ -1,0 +1,128 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tm.full" . }}-api
+  labels: {{- include "tm.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {{- include "tm.selector" (dict "root" . "component" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "tm.selector" (dict "root" . "component" "api") | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "tm.full" . }}-reader
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- toYaml .Values.security.apiPodContext | nindent 8 }}
+      terminationGracePeriodSeconds: 180
+      initContainers:
+        - name: migrate
+          image: {{ .Values.image.api | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["alembic", "upgrade", "head"]
+          env:
+            - name: DATABASE_URL
+              valueFrom: {secretKeyRef: {name: {{ .Values.security.existingSecret }}, key: database-url}}
+          securityContext: {{- toYaml .Values.security.containerContext | nindent 12 }}
+          {{- if .Values.security.databaseCaSecret }}
+          volumeMounts: [{name: db-ca, mountPath: /etc/tracemesh/ca, readOnly: true}]
+          {{- end }}
+      containers:
+        - name: api
+          image: {{ .Values.image.api | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{name: http, containerPort: 8000}]
+          envFrom:
+            - configMapRef: {name: {{ include "tm.full" . }}-config}
+          env:
+            - name: DATABASE_URL
+              valueFrom: {secretKeyRef: {name: {{ .Values.security.existingSecret }}, key: database-url}}
+            - name: SESSION_SECRET
+              valueFrom: {secretKeyRef: {name: {{ .Values.security.existingSecret }}, key: session-secret}}
+            - name: BOOTSTRAP_TOKEN
+              valueFrom: {secretKeyRef: {name: {{ .Values.security.existingSecret }}, key: bootstrap-token, optional: true}}
+            - name: PROMETHEUS_BEARER_TOKEN
+              valueFrom: {secretKeyRef: {name: {{ .Values.security.existingSecret }}, key: prometheus-token, optional: true}}
+            - name: JAEGER_BEARER_TOKEN
+              valueFrom: {secretKeyRef: {name: {{ .Values.security.existingSecret }}, key: jaeger-token, optional: true}}
+            - name: NOTIFICATION_DESTINATIONS
+              valueFrom: {secretKeyRef: {name: {{ .Values.security.existingSecret }}, key: notification-destinations, optional: true}}
+            - name: SMTP_PASSWORD
+              valueFrom: {secretKeyRef: {name: {{ .Values.security.existingSecret }}, key: smtp-password, optional: true}}
+          securityContext: {{- toYaml .Values.security.containerContext | nindent 12 }}
+          resources: {{- toYaml .Values.resources.api | nindent 12 }}
+          startupProbe:
+            httpGet: {path: /ready, port: http, httpHeaders: [{name: Host, value: {{ index (splitList "," .Values.security.trustedHosts) 0 | quote }}}]}
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet: {path: /ready, port: http, httpHeaders: [{name: Host, value: {{ index (splitList "," .Values.security.trustedHosts) 0 | quote }}}]}
+          livenessProbe:
+            httpGet: {path: /health, port: http, httpHeaders: [{name: Host, value: {{ index (splitList "," .Values.security.trustedHosts) 0 | quote }}}]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            {{- if .Values.security.databaseCaSecret }}
+            - {name: db-ca, mountPath: /etc/tracemesh/ca, readOnly: true}
+            {{- end }}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        {{- if .Values.security.databaseCaSecret }}
+        - name: db-ca
+          secret: {secretName: {{ .Values.security.databaseCaSecret }}}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tm.full" . }}-api
+spec:
+  selector: {{- include "tm.selector" (dict "root" . "component" "api") | nindent 4 }}
+  ports: [{name: http, port: 8000, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tm.full" . }}-ui
+  labels: {{- include "tm.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "tm.selector" (dict "root" . "component" "ui") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "tm.selector" (dict "root" . "component" "ui") | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{- toYaml .Values.security.uiPodContext | nindent 8 }}
+      containers:
+        - name: ui
+          image: {{ .Values.image.ui | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{name: http, containerPort: 8080}]
+          securityContext: {{- toYaml .Values.security.containerContext | nindent 12 }}
+          resources: {{- toYaml .Values.resources.ui | nindent 12 }}
+          startupProbe: {httpGet: {path: /healthz, port: http}, failureThreshold: 30, periodSeconds: 5}
+          readinessProbe: {httpGet: {path: /healthz, port: http}}
+          livenessProbe: {httpGet: {path: /healthz, port: http}}
+          volumeMounts:
+            - {name: nginx, mountPath: /etc/nginx/conf.d/default.conf, subPath: default.conf, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: nginx
+          configMap: {name: {{ include "tm.full" . }}-nginx}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "tm.full" . }}-ui
+spec:
+  selector: {{- include "tm.selector" (dict "root" . "component" "ui") | nindent 4 }}
+  ports: [{name: http, port: 8080, targetPort: http}]

@@ -25,6 +25,13 @@ RESOURCES = (
 
 
 def preflight(context: str, namespace: str | None = None):
+    from .db import settings
+
+    scope = settings.kube_monitor_namespace
+    if scope and namespace and namespace != scope:
+        raise ValueError("Namespace is outside the configured monitoring scope")
+    namespace = scope or namespace
+    resources = [r for r in RESOURCES if not scope or r[2]]
     with api_client(context) as api:
         auth = client.AuthorizationV1Api(api)
 
@@ -52,4 +59,4 @@ def preflight(context: str, namespace: str | None = None):
             }
 
         with ThreadPoolExecutor(max_workers=4) as pool:
-            return list(pool.map(check, RESOURCES))
+            return list(pool.map(check, resources))

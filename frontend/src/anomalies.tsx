@@ -1,3 +1,4 @@
+import {apiFetch} from './lib/api'
 import {useState} from 'react'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Button} from './components/ui/button'
@@ -9,7 +10,7 @@ type Evidence = {metrics:Record<string,Metric>; lifecycle:{reason:string; severi
  severity:number; is_anomalous:boolean; telemetry_state:string; policy:{consecutive:number; z_threshold:number}}
 
 async function call<T>(path:string, options?:RequestInit):Promise<T>{
- const r=await fetch('/api'+path,options)
+ const r=await apiFetch('/api'+path,options)
  if(!r.ok){const b=await r.json().catch(()=>({}));throw new Error(typeof b.detail==='string'?b.detail:'Request failed')}
  return r.json()
 }
@@ -20,7 +21,7 @@ const labels:Record<string,string> = {
 }
 const format=(v:number|null|undefined)=>v==null?'—':Number(v.toPrecision(4)).toString()
 
-export function WorkloadAnomalies({uid,namespace}:{uid:string;namespace:string}){
+export function WorkloadAnomalies({uid,namespace,readOnly=false}:{uid:string;namespace:string;readOnly?:boolean}){
  const qc=useQueryClient()
  const [confirmed,setConfirmed]=useState(false)
  const path='/workloads/'+encodeURIComponent(uid)
@@ -47,8 +48,8 @@ export function WorkloadAnomalies({uid,namespace}:{uid:string;namespace:string})
  <p>Z {format(m.z_score)} · Streak {m.consecutive}</p>
  {m.timestamp!=null&&<small>Updated {new Date(m.timestamp*1000).toLocaleString()}</small>}
  </article>)}</div>
- <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> I confirm the entire past hour was healthy</label>
- <p><Button disabled={!confirmed||capture.isPending} onClick={()=>capture.mutate()}>Capture healthy baseline</Button></p>
+ {!readOnly&&<><label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> I confirm the entire past hour was healthy</label>
+ <p><Button disabled={!confirmed||capture.isPending} onClick={()=>capture.mutate()}>Capture healthy baseline</Button></p></>}
  {capture.error&&<p role="alert">{capture.error.message}</p>}
  {capture.isSuccess&&<p>Baseline saved.</p>}
  </>}

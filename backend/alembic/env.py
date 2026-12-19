@@ -1,4 +1,5 @@
 from alembic import context
+from app import security_models  # noqa: F401
 from app.db import Base, engine
 
 with engine.connect() as connection:
